@@ -89,6 +89,7 @@ export const config = {
     process.env.JWT_SECRET ||
     process.env.SESSION_SECRET ||
     "troque-este-segredo-no-env-por-um-aleatorio",
+<<<<<<< HEAD
 
   classifier: {
     modelBaseUrl: (process.env.MODEL_BASE_URL ||
@@ -102,4 +103,6 @@ export const config = {
     cacheDir: process.env.MODEL_CACHE_DIR || "./tmp/models",
     pollMs: Number(process.env.MODEL_POLL_MS || 21600000),
   },
+=======
+>>>>>>> adf0003fc8817193cddf427d1750d8e5f0d39dd2
 };
