@@ -91,9 +91,15 @@ export const config = {
     "troque-este-segredo-no-env-por-um-aleatorio",
 
   classifier: {
-    modelBaseUrl: (process.env.ML_ENDPOINT || "").replace(/\/+$/, ""),
+    modelBaseUrl: (process.env.MODEL_BASE_URL ||
+      (process.env.ML_BUCKET_NAME ? "" : process.env.ML_ENDPOINT) || "").replace(/\/+$/, ""),
+    bucket: process.env.ML_BUCKET_NAME,
+    endpoint: process.env.ML_ENDPOINT,
+    region: process.env.ML_REGION,
+    accessKeyId: process.env.ML_ACCESS_KEY_ID,
+    secretAccessKey: process.env.ML_SECRET_ACCESS_KEY,
+    s3UrlStyle: process.env.ML_S3_URL_STYLE || "virtual",
     cacheDir: process.env.MODEL_CACHE_DIR || "./tmp/models",
     pollMs: Number(process.env.MODEL_POLL_MS || 21600000),
-    mlToken: process.env.ML_TOKEN || "",
   },
 };

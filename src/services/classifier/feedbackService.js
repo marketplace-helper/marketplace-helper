@@ -13,6 +13,7 @@ export async function registrarFeedback({
   usuarioId,
   concorda,
   classeCorreta,
+  predicaoId,
   classificacao,
   features,
 }) {
@@ -50,18 +51,24 @@ export async function registrarFeedback({
     ? classificacao.classe
     : classeCorreta;
 
-  return prisma.classificacaoFeedback.create({
-    data: {
-      itemId,
-      usuarioId,
-      versaoModelo: classificacao.versao,
-      classePrevista: classificacao.classe,
-      classeCorreta: classeFinal,
-      concordou,
-      features: JSON.stringify(features),
-      probabilidades: JSON.stringify(
-        classificacao.probabilidades ?? {}
-      ),
-    },
+  const data = {
+    itemId,
+    usuarioId,
+    versaoModelo: classificacao.versao,
+    classePrevista: classificacao.classe,
+    classeCorreta: classeFinal,
+    concordou: concorda,
+    features: JSON.stringify(features),
+    probabilidades: JSON.stringify(classificacao.probabilidades ?? {}),
+  };
+
+  if (predicaoId === undefined) {
+    return prisma.classificacaoFeedback.create({ data });
+  }
+
+  return prisma.classificacaoFeedback.upsert({
+    where: { predicaoId },
+    create: { ...data, predicaoId },
+    update: { classeCorreta: classeFinal, concordou: concorda, criadoEm: new Date() },
   });
 }

@@ -7,6 +7,7 @@ import {
   classificar,
   classificarLote,
   enviarFeedback,
+  obterDatasetTreinamento,
 } from "../controllers/classifierController.js";
 
 const router = Router();
@@ -47,5 +48,7 @@ router.post("/iot/medidas", a(api.iotMedidas));
 router.get("/anuncios/:id/classificacao", a(classificar));
 router.post("/anuncios/classificacao-lote", a(classificarLote));
 router.post("/anuncios/:id/classificacao/feedback", a(enviarFeedback));
+
+router.get("/internal/ml/dataset", a(obterDatasetTreinamento));
 
 export default router;

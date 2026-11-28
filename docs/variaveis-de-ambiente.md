@@ -23,6 +23,14 @@ Arquivo `.env` na raiz (modelo em `.env.example`). Em produção, as variáveis 
 | `TESTE_MAX_ANUNCIOS` | Máximo de anúncios sincronizados no modo teste (padrão `50`) |
 | `TESTE_SYNCS_DIA` | Atualizações manuais por dia no modo teste (padrão `3`) |
 | `TESTE_DIAS` | Duração do modo teste em dias (padrão `14`) |
+| `ML_BUCKET_NAME` | Nome S3 completo do bucket do classificador. No Railway, vem de `BUCKET` |
+| `ML_ENDPOINT` · `ML_REGION` | Endpoint base e região S3 da aba Credentials |
+| `ML_ACCESS_KEY_ID` · `ML_SECRET_ACCESS_KEY` | Credenciais S3 usadas pelo app e pelo treinador |
+| `ML_S3_URL_STYLE` | Formato de URL do bucket. Padrão `virtual`; use `path` se indicado em Credentials |
+| `MODEL_POLL_MS` | Intervalo de recarga do classificador em milissegundos (padrão `21600000`, 6 horas) |
+| `MODEL_CACHE_DIR` | Cache local do modelo (padrão `./tmp/models`) |
+| `MODEL_BASE_URL` | Origem HTTP alternativa do modelo. Deixe vazia para carregar direto do bucket privado |
+| `API_URL` · `ML_TOKEN` | URL pública do app e JWT de login usados pelo treinador para buscar feedback |
 
 Em produção, o servidor **não inicia** sem `SESSION_SECRET` e `ENCRYPTION_KEY`, e avisa nos logs se
 faltarem `APP_URL`, `RESEND_API_KEY`, `ML_APP_ID`, `ML_APP_SECRET` ou `ADMIN_EMAILS`.

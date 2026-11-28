@@ -1,0 +1,7 @@
+boto3
+numpy
+onnxruntime
+pandas>=2
+requests
+scikit-learn>=1.2
+skl2onnx

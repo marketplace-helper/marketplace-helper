@@ -77,65 +77,54 @@
     function criarFeedback(container, id, classificacao) {
         const wrapper = document.createElement("div");
         wrapper.className = "small mt-1";
-
-        const pergunta = document.createElement("span");
-        pergunta.textContent = "A classificação está correta? ";
-
-        const sim = document.createElement("button");
-        sim.type = "button";
-        sim.className = "btn btn-link btn-sm p-0 me-2";
-        sim.textContent = "Sim";
-
-        const nao = document.createElement("button");
-        nao.type = "button";
-        nao.className = "btn btn-link btn-sm p-0";
-        nao.textContent = "Não";
+        const status = document.createElement("span");
+        status.setAttribute("role", "status");
 
         async function enviar(payload) {
-            try {
-                sim.disabled = true;
-                nao.disabled = true;
+            const buttons = [...wrapper.querySelectorAll("button")];
+            buttons.forEach((button) => { button.disabled = true; });
+            status.textContent = "";
 
-                await enviarFeedback(id, payload);
+            try {
+                await enviarFeedback(id, classificacao
+                    ? { ...payload, predicaoId: classificacao.predicaoId }
+                    : { ...payload, manual: true });
 
                 wrapper.textContent = "Obrigado pelo feedback!";
             } catch {
-                sim.disabled = false;
-                nao.disabled = false;
-                wrapper.textContent = "Erro ao enviar feedback. Tente novamente.";
+                buttons.forEach((button) => { button.disabled = false; });
+                status.textContent = "Erro ao enviar feedback. Atualize a página ou tente novamente.";
             }
         }
 
-        sim.addEventListener("click", () => {
-            enviar({ concorda: true });
-        });
+        function botao(texto, acao) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn-link btn-sm p-0 me-2";
+            button.textContent = texto;
+            button.addEventListener("click", acao);
+            return button;
+        }
 
-        nao.addEventListener("click", () => {
-            wrapper.replaceChildren();
+        function escolherClasse() {
+            const opcoes = classes
+                .filter((classe) => classe !== classificacao?.classe)
+                .map((classe) => botao(classe, () =>
+                    enviar({ concorda: false, classeCorreta: classe })
+                ));
+            wrapper.replaceChildren("Qual é a classe correta? ", ...opcoes, status);
+        }
 
-            const perguntaClasse = document.createElement("span");
-            perguntaClasse.textContent = "Qual é a classe correta? ";
-
-            wrapper.appendChild(perguntaClasse);
-
-            classes
-                .filter((c) => c !== classificacao.classe)
-                .forEach((classe) => {
-                    const button = document.createElement("button");
-
-                    button.type = "button";
-                    button.className = "btn btn-link btn-sm p-0 me-2";
-                    button.textContent = classe;
-
-                    button.addEventListener("click", () => {
-                        enviar({ concorda: false, classeCorreta: classe });
-                    });
-
-                    wrapper.appendChild(button);
-                });
-        });
-
-        wrapper.append(pergunta, sim, nao);
+        if (classificacao) {
+            wrapper.append(
+                "A classificação está correta? ",
+                botao("Sim", () => enviar({ concorda: true })),
+                botao("Não", escolherClasse),
+                status
+            );
+        } else {
+            escolherClasse();
+        }
         container.appendChild(wrapper);
     }
 
@@ -163,11 +152,11 @@
                 }
             );
 
-            if (!response.ok) {
+            const resultados = await response.json();
+            const manual = response.status === 503 && resultados.code === "MODELO_INDISPONIVEL";
+            if (!response.ok && !manual) {
                 throw new Error("Falha na classificação.");
             }
-
-            const resultados = await response.json();
 
             badges.forEach((badge) => {
                 const id = Number(badge.dataset.id);
@@ -175,10 +164,8 @@
 
                 atualizarBadge(badge, classificacao);
 
-                if (!classificacao) return;
-
-                // O feedback aparece uma única vez por anúncio,
-                // mesmo quando tabela e card estão presentes.
+                if (manual) badge.textContent = "Aguardando classificação";
+                if (!classificacao && !manual) return;
                 const container = document.createElement("div");
 
                 criarFeedback(container, id, classificacao);

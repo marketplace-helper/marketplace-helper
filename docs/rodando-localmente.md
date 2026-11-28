@@ -151,3 +151,43 @@ Abre em <http://localhost:8080>. Os botões *Entrar* e *Crie sua conta* usam `wi
 - **Banner "reconectar":** a conexão está em `reconnect_required` (refresh recusado ou revogado);
   clique em **Conectar com Mercado Livre** de novo.
 - **Imagens/permalinks ausentes em anúncios antigos:** rode um **Atualizar tudo**.
+
+## Treinamento do classificador de anúncios
+
+O treinador usa o feedback mais recente de cada anúncio da conta autenticada.
+Ele separa os registros por data (cerca de 80% para treino e 20% para teste),
+mede o F1 macro das quatro classes e verifica a exportação ONNX antes de salvar.
+
+Na raiz do projeto, com o app rodando e as migrações aplicadas:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements.txt
+export API_URL=http://localhost:3333
+export ML_TOKEN='<token retornado por POST /api/login>'
+.venv/bin/python scripts/train.py --dry-run
+```
+
+O login da API está disponível no Swagger em `/api/docs`. Use o token da
+mesma conta que deu os feedbacks. No Windows, use `.venv\Scripts\python.exe`
+e defina as variáveis de ambiente no seu terminal.
+
+Para a demonstração em um banco local, rode `SEED_USER_EMAIL=seu@email.com npm run seed`
+com uma conta já cadastrada. O seed recria os próprios anúncios e feedbacks
+sintéticos dessa conta. O comando abaixo exporta o modelo para a pasta local
+do app. Reinicie o app para carregar o modelo.
+
+```bash
+.venv/bin/python scripts/train.py --output-dir tmp/models --include-synthetic
+```
+
+Use `--include-synthetic` somente para a demonstração local. As métricas do
+seed medem o desempenho nos dados gerados e não medem a precisão em anúncios reais.
+Para treinar com feedback real, omita essa opção.
+
+Para publicar com feedback real, siga o [guia de deploy no Railway](deploy.md#7-classificador-de-anúncios-com-bucket-privado).
+
+Por padrão são necessários 300 anúncios, 30 exemplos de cada classe no treino
+e pelo menos um exemplo de cada classe no teste. Ajuste `MIN_ROWS`,
+`MIN_ROWS_PER_CLASS` e `MIN_F1` pelo ambiente. Para publicação, `MIN_NEW_ROWS`
+tem padrão 50 e `--force` ignora esse limite.

@@ -2,13 +2,21 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import ort from "onnxruntime-node";
 
 import { config } from "../../config/env.js";
 
-const BASE_URL = config.classifier.modelBaseUrl;
+const { modelBaseUrl: BASE_URL, bucket, endpoint, region, accessKeyId, secretAccessKey, s3UrlStyle } =
+  config.classifier;
 const CACHE_DIR = path.resolve(config.classifier.cacheDir);
 const POLL_MS = config.classifier.pollMs;
+const storage = !BASE_URL && bucket ? new S3Client({
+  endpoint,
+  region,
+  credentials: accessKeyId && secretAccessKey ? { accessKeyId, secretAccessKey } : undefined,
+  forcePathStyle: s3UrlStyle === "path",
+}) : null;
 
 const UNKNOWN = "desconhecida";
 
@@ -33,12 +41,18 @@ async function fetchOk(url) {
   return response;
 }
 
-async function fetchJson(url) {
-  return (await fetchOk(url)).json();
-}
-
-async function fetchBuffer(url) {
-  const response = await fetchOk(url);
+async function fetchModelFile(key) {
+  if (storage) {
+    if (s3UrlStyle !== "virtual" && s3UrlStyle !== "path") {
+      throw new Error("ML_S3_URL_STYLE deve ser virtual ou path.");
+    }
+    const response = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
+      abortSignal: AbortSignal.timeout(30000),
+    });
+    return Buffer.from(await response.Body.transformToByteArray());
+  }
+  const suffix = key === "latest.json" ? `?t=${Date.now()}` : "";
+  const response = await fetchOk(`${BASE_URL}/${key}${suffix}`);
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -79,6 +93,9 @@ function validateMetadata(meta) {
   if (meta.classes.length < 2) {
     throw new Error("O modelo precisa ter pelo menos duas classes.");
   }
+  if (typeof meta.file !== "string" || !/^(?:models\/)?[\w.-]+\.onnx$/.test(meta.file)) {
+    throw new Error("Caminho do modelo inválido.");
+  }
 }
 
 // ==========================================
@@ -108,10 +125,7 @@ function buildFeeds(meta, row) {
   for (const name of meta.features.categorical) {
     const value = row[name];
 
-    const text =
-      value === null || value === undefined || value === ""
-        ? UNKNOWN
-        : String(value);
+    const text = String(value ?? "").trim() || UNKNOWN;
 
     feeds[name] = new ort.Tensor(
       "string",
@@ -142,10 +156,11 @@ async function runSession(model, row) {
     output.probabilities.data
   );
 
-  if (probabilities.length !== model.meta.classes.length) {
-    throw new Error(
-      "Quantidade de probabilidades incompatível com as classes."
-    );
+  if (
+    probabilities.length !== model.meta.classes.length ||
+    probabilities.some((probability) => !Number.isFinite(probability))
+  ) {
+    throw new Error("Probabilidades inválidas para as classes do modelo.");
   }
 
   let best = 0;
@@ -207,16 +222,18 @@ async function createCandidate(buffer, meta) {
 // ==========================================
 
 async function saveCache(buffer, meta) {
-  await fs.mkdir(CACHE_DIR, { recursive: true });
-
-  const modelPath = path.join(CACHE_DIR, "model.onnx");
+  const modelPath = path.join(CACHE_DIR, meta.file);
   const metaPath = path.join(CACHE_DIR, "latest.json");
-
-  await fs.writeFile(`${modelPath}.tmp`, buffer);
-  await fs.writeFile(`${metaPath}.tmp`, JSON.stringify(meta));
-
-  await fs.rename(`${modelPath}.tmp`, modelPath);
-  await fs.rename(`${metaPath}.tmp`, metaPath);
+  const suffix = `.${crypto.randomUUID()}.tmp`;
+  await fs.mkdir(path.dirname(modelPath), { recursive: true });
+  try {
+    await fs.writeFile(modelPath + suffix, buffer);
+    await fs.rename(modelPath + suffix, modelPath);
+    await fs.writeFile(metaPath + suffix, JSON.stringify(meta));
+    await fs.rename(metaPath + suffix, metaPath);
+  } finally {
+    await Promise.all([modelPath, metaPath].map((file) => fs.rm(file + suffix, { force: true })));
+  }
 }
 
 async function loadFromCache() {
@@ -226,10 +243,11 @@ async function loadFromCache() {
       "utf8"
     )
   );
-
-  const buffer = await fs.readFile(
-    path.join(CACHE_DIR, "model.onnx")
-  );
+  validateMetadata(meta);
+  const buffer = await fs.readFile(path.join(CACHE_DIR, meta.file)).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return fs.readFile(path.join(CACHE_DIR, "model.onnx"));
+  });
 
   if (sha256(buffer) !== meta.sha256) {
     throw new Error("SHA-256 do cache não confere.");
@@ -247,9 +265,9 @@ async function loadFromCache() {
 // ==========================================
 
 export function refresh() {
-  if (!BASE_URL) {
+  if (!BASE_URL && !storage) {
     return Promise.reject(
-      new Error("MODEL_BASE_URL não configurada.")
+      new Error("Origem remota do modelo não configurada.")
     );
   }
 
@@ -257,9 +275,7 @@ export function refresh() {
 
   refreshing = (async () => {
     try {
-      const meta = await fetchJson(
-        `${BASE_URL}/latest.json?t=${Date.now()}`
-      );
+      const meta = JSON.parse(await fetchModelFile("latest.json"));
 
       validateMetadata(meta);
 
@@ -273,9 +289,7 @@ export function refresh() {
         };
       }
 
-      const buffer = await fetchBuffer(
-        `${BASE_URL}/${meta.file}`
-      );
+      const buffer = await fetchModelFile(meta.file);
 
       if (sha256(buffer) !== meta.sha256) {
         throw new Error("SHA-256 do modelo não confere.");
@@ -318,6 +332,12 @@ export function refresh() {
 // ==========================================
 
 export async function init() {
+  if (!BASE_URL && !storage) {
+    await loadFromCache().catch((error) => {
+      if (error.code !== "ENOENT") console.warn("[ml] falha ao carregar modelo local:", error.message);
+    });
+    return;
+  }
   try {
     await refresh();
   } catch (error) {

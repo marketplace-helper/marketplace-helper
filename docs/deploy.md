@@ -79,6 +79,83 @@ Se aparecer `Variáveis de ambiente obrigatórias em produção ausentes`, falta
 `ENCRYPTION_KEY`. Se os dados somem após um deploy, o `DATABASE_URL` não aponta para o volume ou o
 volume não está em `/data`.
 
+## 7. Classificador de anúncios com bucket privado
+
+### Configurar o bucket
+
+1. Abra o ambiente `production` no projeto Railway e adicione um **Bucket** chamado `modelos-ml`.
+   Se já existe um bucket dedicado ao classificador, use o existente. Use outro bucket em staging.
+2. Na aba **Variables** do serviço web, adicione as referências abaixo. Se o bucket tem outro nome
+   no painel, troque `modelos-ml` pelo nome exibido. O valor de `BUCKET` inclui o sufixo atribuído
+   pelo Railway e é o nome S3 usado pela aplicação.
+
+   ```dotenv
+   ML_BUCKET_NAME=${{modelos-ml.BUCKET}}
+   ML_ENDPOINT=${{modelos-ml.ENDPOINT}}
+   ML_REGION=${{modelos-ml.REGION}}
+   ML_ACCESS_KEY_ID=${{modelos-ml.ACCESS_KEY_ID}}
+   ML_SECRET_ACCESS_KEY=${{modelos-ml.SECRET_ACCESS_KEY}}
+   MODEL_CACHE_DIR=/data/models
+   MODEL_POLL_MS=300000
+   ```
+
+3. Confira o **URL Style** na aba **Credentials**. Buckets novos usam `virtual`, que é o padrão
+   do app. Para um bucket antigo marcado como `path`, defina `ML_S3_URL_STYLE=path`. Remova
+   `MODEL_BASE_URL` do serviço se ela estiver definida, para habilitar a leitura autenticada.
+   Aplique as mudanças e faça o deploy da branch do ambiente.
+
+[Documentação do Railway sobre Storage Buckets](https://docs.railway.com/storage-buckets)
+
+### Treinar e publicar o primeiro modelo
+
+O Node no Railway carrega o modelo. O Python roda na sua máquina e usa a API HTTPS do ambiente
+escolhido. Enquanto o bucket estiver vazio, a tela **Anúncios** oferece a escolha manual da classe.
+Use uma conta com feedback de anúncios reais. O treinador mantém o feedback mais recente de cada
+anúncio dessa conta. Os dados do seed ficam fora da publicação.
+
+Instale os requisitos do treinador e confirme que a CLI do Railway está autenticada no projeto.
+Troque `marketplace-helper` pelo nome do serviço web se ele for diferente no painel.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements.txt
+railway run --no-local --environment production --service marketplace-helper \
+  .venv/bin/python scripts/train.py --check-bucket
+```
+
+Obtenha o JWT da conta pelo `POST /api/login`, disponível em `/api/docs` no domínio de produção.
+No Bash, leia o token sem mostrá-lo no terminal. Use o domínio configurado em `APP_URL`.
+
+```bash
+read -rsp 'Token da API de produção: ' ML_TOKEN
+export ML_TOKEN
+railway run --no-local --environment production --service marketplace-helper \
+  env API_URL=https://app.marketplacehelper.com.br \
+  .venv/bin/python scripts/train.py --dry-run
+```
+
+Com o resultado do teste aprovado, repita o comando sem `--dry-run` e execute `unset ML_TOKEN`.
+Por padrão, a exportação exige 300 anúncios, 30 exemplos de cada uma das quatro classes
+no treino, um exemplo de cada classe no teste e F1 macro de pelo menos 0,45. Um log
+`Treinamento sem exportação` indica que o bucket não foi atualizado.
+
+A CLI injeta as variáveis do serviço no processo local. Se estiver usando credenciais da aba
+**Credentials** diretamente, exporte as cinco variáveis `ML_*` do bucket no terminal, além de
+`API_URL` e `ML_TOKEN`, e execute o Python sem `railway run`.
+[Referência de `railway run`](https://docs.railway.com/cli/run)
+
+### Verificar e reverter um modelo
+
+- Repita `--check-bucket` para confirmar que o manifesto `latest.json` aponta para um arquivo
+  ONNX válido e com o hash esperado. Se o Railway responder `NoSuchBucket`, confira o nome S3
+  completo em **Credentials**, o ambiente e `ML_S3_URL_STYLE`.
+- Depois do próximo ciclo de atualização, confira `[ml] modelo <versão> carregado.` nos logs
+  e abra **Anúncios** para confirmar as classificações. O cache em `/data/models` permite
+  iniciar com o modelo anterior se o bucket estiver temporariamente indisponível.
+- Para voltar a uma versão já publicada, copie `models/meta-<versão>.json` para `latest.json`
+  no mesmo bucket com um cliente S3. Preserve o arquivo ONNX apontado por esse manifesto.
+  O serviço carrega essa versão no próximo ciclo.
+
 ## Landing page
 
 1. Em `landing-page/config.js`, aponte `window.APP_URL` para o app publicado.
