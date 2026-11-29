@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { config } from "./config/env.js";
 import routes from "./routes/index.js";
 import apiRoutes from "./routes/api.js";
+import scaleRoutes from "./routes/scale.js";
 import { openapiSpec } from "./docs/openapi.js";
 import { startScheduler } from "./scheduler.js";
 import { definirAoConfirmarEmail } from "./services/emailAuthService.js";
@@ -29,6 +30,8 @@ app.locals.ANOS_SIMULAVEIS = ANOS_SIMULAVEIS;
 app.locals.REGIME_LABEL = REGIME_LABEL;
 
 // Middlewares
+// A balança tem parser e tratamento de erros próprios para proteger as credenciais do dispositivo.
+app.use("/api/iot/scale", cors(), scaleRoutes);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "..", "public")));

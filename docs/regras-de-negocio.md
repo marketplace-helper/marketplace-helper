@@ -98,10 +98,11 @@ O **frete cobrado** é o `Item.frete` vindo da API. Δ positivo = real acima do 
   sincronizar um subconjunto; exportação para Excel.
 - **Produtos** (`/produtos`): anúncios agrupados por **SKU**. Custo e medidas preenchidos aqui valem
   para todos os anúncios do SKU, com comparação frete cobrado × real.
-- **Medição** (`/medir`): simulação do app com câmera + balança Bluetooth. Os valores são editáveis
-  e as medidas são salvas no SKU, prontas para serem trocadas pela leitura real no app móvel/IoT.
-- **Calculadora de Frete** (`/frete`): cubagem + tabela oficial do ML (MercadoLíder / reputação
-  verde / sem reputação), calculada no cliente (`public/js/frete-calc.js`).
+- **Medição** (`/medir`) usa duas fotos com o marcador ArUco para calcular as dimensões. O peso pode
+  ser recebido da balança pela API. Os valores são editáveis e são salvos no SKU selecionado.
+- **Calculadora de Frete** (`/frete`) carrega as dimensões e o peso de um SKU da conta ou aceita
+  valores manuais. A cubagem e a consulta à tabela do ML (MercadoLíder / reputação verde / sem
+  reputação) são calculadas no cliente (`public/js/frete-calc.js`).
 - **Regras** (`/regras`): alíquotas, com exemplo dinâmico usando os valores do usuário.
   No Presumido e no Real, escolher a **UF de origem** preenche o ICMS com a alíquota interna modal
   do estado (linhas `ICMS_INTERNO` de `AliquotaTributaria`, uma por UF, com a base legal na

@@ -139,17 +139,17 @@ const CAMPOS_MEDIDAS = ["largura", "altura", "comprimento", "pesoReal"];
 // Atualiza só os campos ENVIADOS: `undefined` mantém o valor atual (assim a balança pode mandar
 // apenas o peso sem apagar largura/altura/comprimento). Um campo enviado vazio ou inválido
 // continua limpando o valor, como antes, então a página web (que envia os quatro) não muda.
-export async function setDimsForSku(userId, sku, dims = {}) {
+export async function setDimsForSku(userId, sku, dims = {}, db = prisma) {
   const data = {};
   for (const campo of CAMPOS_MEDIDAS) {
     if (dims[campo] !== undefined) data[campo] = posOrNull(dims[campo]);
   }
   const afetados = Object.keys(data).length
-    ? (await prisma.item.updateMany({ where: { userId, sku }, data })).count
-    : await prisma.item.count({ where: { userId, sku } });
+    ? (await db.item.updateMany({ where: { userId, sku }, data })).count
+    : await db.item.count({ where: { userId, sku } });
 
   // Recalcula a divergência do representativo após salvar.
-  const itens = await prisma.item.findMany({
+  const itens = await db.item.findMany({
     where: { userId, sku },
     select: { precoDe: true, precoPor: true, frete: true, largura: true, altura: true, comprimento: true, pesoReal: true },
   });
@@ -168,13 +168,23 @@ export async function setDimsForSku(userId, sku, dims = {}) {
   return { ...merged, afetados, comparacao: div, tamanho: tam ? tam.tamanho : null };
 }
 
+export async function listSkus(userId) {
+  const rows = await prisma.item.findMany({
+    where: { userId, sku: { not: null } },
+    select: { sku: true },
+    distinct: ["sku"],
+    orderBy: { sku: "asc" },
+  });
+  return [...new Set(rows.map(({ sku }) => sku.trim()).filter(Boolean))];
+}
+
 // Medidas atuais de um SKU (primeiro valor não nulo entre os anúncios dele).
-// Usada pela balança: a página /medir (e o app) consultam o peso que o ESP32 gravou.
 // Devolve null se nenhum anúncio da conta tem esse SKU.
 export async function getSkuMedidas(userId, sku) {
   const itens = await prisma.item.findMany({
     where: { userId, sku },
     select: { largura: true, altura: true, comprimento: true, pesoReal: true },
+    orderBy: { id: "asc" },
   });
   if (itens.length === 0) return null;
   const pick = (campo) => itens.find((it) => it[campo] != null)?.[campo] ?? null;

@@ -1,7 +1,7 @@
-import { medirCaixa } from "./frete-geometria.js";
+import { medirCaixa } from "./medir-geometria.js";
 
-const aplicar = document.getElementById("fc-aplicar-medidas");
-const resultado = document.getElementById("fc-medicao-status");
+const aplicar = document.getElementById("med-aplicar-medidas");
+const resultado = document.getElementById("med-fotos-status");
 const formato = new Intl.NumberFormat("pt-BR", { useGrouping: false, maximumFractionDigits: 2 });
 
 function mensagem(elemento, texto, cor = "muted") {
@@ -9,7 +9,7 @@ function mensagem(elemento, texto, cor = "muted") {
   elemento.className = `small mt-2 mb-0 text-${cor}`;
 }
 
-const fotos = Array.from(document.querySelectorAll("[data-fc-foto]"), configurarFoto);
+const fotos = Array.from(document.querySelectorAll("[data-med-foto]"), configurarFoto);
 
 function atualizarAplicar() {
   aplicar.disabled = !fotos.every((foto) => foto.marcador && foto.cantos.length === 4);
@@ -124,7 +124,7 @@ function configurarFoto(painel) {
       pixels.drawImage(bitmap, 0, 0, imagem.width, imagem.height);
 
       const amostra = pixels.getImageData(0, 0, imagem.width, imagem.height);
-      worker = new Worker("/js/frete-aruco-worker.js");
+      worker = new Worker("/js/medir-aruco-worker.js");
       worker.onmessage = ({ data }) => {
         if (atual !== revisao) return;
         if (data.error) {
@@ -226,13 +226,10 @@ function configurarFoto(painel) {
 aplicar.addEventListener("click", () => {
   try {
     const medidas = medirCaixa(...fotos);
-    const campos = Object.entries(medidas).map(([nome, valor]) => {
-      const campo = document.getElementById(`fc-${nome}`);
-      campo.value = formato.format(valor);
-      return campo;
-    });
-    campos[0].dispatchEvent(new Event("input", { bubbles: true }));
-    mensagem(resultado, "Largura, altura e comprimento preenchidos abaixo. Você pode ajustar as medidas no formulário.", "success");
+    document.getElementById("medL").value = formato.format(medidas.largura);
+    document.getElementById("medA").value = formato.format(medidas.altura);
+    document.getElementById("medC").value = formato.format(medidas.comprimento);
+    mensagem(resultado, "Dimensões preenchidas abaixo. Confira os valores antes de salvar no SKU.", "success");
   } catch (erro) {
     mensagem(resultado, erro.message, "danger");
   }

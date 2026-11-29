@@ -9,11 +9,22 @@
     Com o preço de venda, mostra o custo de envio na tabela do Mercado Livre.
   </p>
 
-  <%- include('partials/frete-medicao') %>
-
   <!-- Formulário -->
   <div class="card shadow-sm mb-4">
     <div class="card-body">
+      <form id="fc-busca-sku" class="mb-3 pb-3 border-bottom">
+        <label class="form-label" for="fc-sku">SKU do produto</label>
+        <div class="input-group">
+          <input type="text" id="fc-sku" class="form-control" list="fc-skus" placeholder="Digite ou escolha o SKU" autocomplete="off" required />
+          <button type="submit" class="btn btn-outline-primary">Carregar medidas</button>
+        </div>
+        <datalist id="fc-skus">
+          <% for (const sku of skus) { %><option value="<%= sku %>"></option><% } %>
+        </datalist>
+        <p class="form-text mb-0">Para simular um produto novo, preencha as medidas e o peso manualmente abaixo.</p>
+        <p class="small mt-2 mb-0" id="fc-sku-status" role="status"></p>
+      </form>
+
       <div class="row g-3">
         <div class="col-6 col-md-3">
           <label class="form-label" for="fc-largura">Largura</label>
@@ -28,11 +39,11 @@
           <div class="input-group"><input type="text" inputmode="decimal" id="fc-comprimento" class="form-control" placeholder="0" /><span class="input-group-text">cm</span></div>
         </div>
         <div class="col-6 col-md-3">
-          <label class="form-label">Peso real</label>
+          <label class="form-label" for="fc-peso">Peso real</label>
           <div class="input-group"><input type="text" inputmode="decimal" id="fc-peso" class="form-control" placeholder="0" /><span class="input-group-text">kg</span></div>
         </div>
         <div class="col-12 col-md-4">
-          <label class="form-label">Preço de venda</label>
+          <label class="form-label" for="fc-preco">Preço de venda</label>
           <div class="input-group"><span class="input-group-text">R$</span><input type="text" inputmode="decimal" id="fc-preco" class="form-control" placeholder="0,00" /></div>
           <small class="text-muted">Define a coluna de preço na tabela.</small>
         </div>
@@ -88,5 +99,4 @@
 </div>
 
 <script src="/js/frete-calc.js"></script>
-<script type="module" src="/js/frete-medicao.js"></script>
 <%- include('partials/footer') %>

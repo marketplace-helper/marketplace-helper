@@ -633,62 +633,12 @@ table a {
   color: #fff !important;
 }
 
-/* ===== Página de Medição (câmera + balança simuladas) ===== */
-.med-scanner {
-  position: relative;
-  height: 180px;
-  border: 2px dashed var(--mh-border);
-  border-radius: var(--mh-radius);
-  background: var(--mh-primary-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.med-box {
-  font-size: 3.6rem;
-  color: var(--mh-primary);
-  opacity: 0.45;
-  transition: color 0.2s ease, opacity 0.2s ease;
-}
-
-.med-scanline {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  height: 3px;
-  background: var(--mh-primary);
-  box-shadow: 0 0 10px var(--mh-primary);
-  top: 12%;
-  opacity: 0;
-}
-
-.med-scanner.scanning .med-scanline {
-  opacity: 1;
-  animation: medScan 1s linear infinite;
-}
-
-.med-scanner.scanning .med-box {
-  opacity: 0.8;
-}
-
-@keyframes medScan {
-  0% { top: 12%; }
-  50% { top: 84%; }
-  100% { top: 12%; }
-}
-
-.med-scanner.done {
-  border-color: var(--mh-success);
-  border-style: solid;
-  background: #f0fdf4;
-}
-
-.med-scanner.done .med-box {
-  color: var(--mh-success);
-  opacity: 0.85;
+/* ===== Página de Medição ===== */
+.med-foto-canvas {
+  max-width: 100%;
+  max-height: 65vh;
+  cursor: crosshair;
+  touch-action: pinch-zoom;
 }
 
 .med-status {
@@ -746,13 +696,6 @@ table a {
   background: var(--mh-primary) !important;
   color: #fff !important;
   font-weight: 700;
-}
-
-.fc-foto-canvas {
-  max-width: 100%;
-  max-height: 65vh;
-  cursor: crosshair;
-  touch-action: pinch-zoom;
 }
 
 /* ===== KPIs do dashboard ===== */

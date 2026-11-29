@@ -7,9 +7,9 @@
   de CBS/IBS de 2027 em diante são estimativas. Detalhes em [Impostos](impostos.md#limitações-atuais).
 - **Vencedor do catálogo:** o KPI "No catálogo" conta anúncios **no** catálogo; saber quem está
   **ganhando** o *buy box* exigiria uma chamada `price_to_win` por item na sincronização.
-- **Medição real (câmera + balança):** `/medir` é uma **simulação** — a web não tem sensor de
-  profundidade nem acesso à balança. No app móvel, basta trocar a simulação pela leitura real
-  (câmera e Web Bluetooth); cálculo de frete, armazenamento por SKU e detecção de divergência já estão prontos.
+- A medição em `/medir` depende da posição do marcador ArUco e dos cantos marcados nas duas fotos.
+  A leitura da balança acompanha o peso registrado pela API para o SKU selecionado. Uma pesagem
+  igual ao valor já registrado não é detectada como nova.
 - **OAuth no mobile:** o callback não confere a sessão de quem iniciou a autorização; está prevista
   uma página de confirmação.
 - **Agendamento:** o *cron* depende do servidor em execução; a hospedagem precisa manter o processo ligado.

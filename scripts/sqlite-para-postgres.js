@@ -53,7 +53,9 @@ if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL || "")) {
 }
 
 const modelos = new Map(Prisma.dmmf.datamodel.models.map((m) => [m.name, m]));
-const faltando = [...modelos.keys()].filter((n) => !ORDEM.includes(n));
+// O protocolo de balança com sessões foi introduzido depois da migração para PostgreSQL.
+const somentePostgres = new Set(["ScaleDevice", "ScaleSession"]);
+const faltando = [...modelos.keys()].filter((n) => !ORDEM.includes(n) && !somentePostgres.has(n));
 if (faltando.length) {
   console.error(`Modelos sem lugar na ORDEM do script: ${faltando.join(", ")}. Atualize o script.`);
   process.exit(1);

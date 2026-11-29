@@ -34,6 +34,42 @@ model User {
   businessRule BusinessRule?
   items        Item[]
   authTokens   AuthToken[]
+  scaleDevices ScaleDevice[]
+  scaleSessions ScaleSession[]
+}
+
+model ScaleDevice {
+  id              String    @id @default(uuid()) @db.Uuid
+  deviceId        String
+  pairingCodeHash String    @unique
+  expiresAt       DateTime
+  userId          Int?
+  pairedAt        DateTime?
+  revokedAt       DateTime?
+
+  user     User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions ScaleSession[]
+
+  @@index([userId, deviceId, pairedAt])
+}
+
+model ScaleSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  scaleDeviceId String   @db.Uuid
+  userId       Int
+  sku          String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  cancelledAt  DateTime?
+  confirmedAt  DateTime?
+  capturadoEm  DateTime?
+  pesoKg       Float?
+
+  device ScaleDevice @relation(fields: [scaleDeviceId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([scaleDeviceId, expiresAt])
+  @@index([userId])
 }
 
 // Tokens de uso único enviados por e-mail (confirmação de cadastro e recuperação de senha).

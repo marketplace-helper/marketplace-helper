@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { medirCaixa } from "../../public/js/frete-geometria.js";
+import { medirCaixa } from "../../public/js/medir-geometria.js";
 
 function foto(comprimento, outroLado, projetar) {
   const retangulo = (x, y, largura, altura) => [

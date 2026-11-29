@@ -13,15 +13,15 @@
     </p>
 
     <% for (const [face, label] of [['superior', 'Vista superior'], ['lateral', 'Vista lateral']]) { %>
-      <section class="border-top pt-3 mb-3" data-fc-foto="<%= face %>">
-        <label class="form-label fw-semibold" for="fc-foto-<%= face %>"><%= label %></label>
-        <input class="form-control" type="file" accept="image/*" id="fc-foto-<%= face %>" />
+      <section class="border-top pt-3 mb-3" data-med-foto="<%= face %>">
+        <label class="form-label fw-semibold" for="med-foto-<%= face %>"><%= label %></label>
+        <input class="form-control" type="file" accept="image/*" id="med-foto-<%= face %>" />
         <p class="small mt-2 mb-0" data-foto-status role="status"></p>
         <div data-foto-preview hidden>
-          <canvas class="fc-foto-canvas d-block rounded border my-2" tabindex="0"
+          <canvas class="med-foto-canvas d-block rounded border my-2" tabindex="0"
             aria-label="Foto da <%= label.toLowerCase() %> para marcar os cantos"
-            aria-describedby="fc-cantos-<%= face %>"></canvas>
-          <p class="small text-muted mb-2" id="fc-cantos-<%= face %>">
+            aria-describedby="med-cantos-<%= face %>"></canvas>
+          <p class="small text-muted mb-2" id="med-cantos-<%= face %>">
             Clique nos cantos da face em sentido horário. Arraste um ponto para ajustá-lo.
             Use as setas e Enter para marcar pelo teclado.
           </p>
@@ -30,7 +30,7 @@
       </section>
     <% } %>
 
-    <button class="btn btn-primary" type="button" id="fc-aplicar-medidas" disabled>Aplicar medidas</button>
-    <p class="small mt-2 mb-0" id="fc-medicao-status" role="status"></p>
+    <button class="btn btn-primary" type="button" id="med-aplicar-medidas" disabled>Aplicar medidas</button>
+    <p class="small mt-2 mb-0" id="med-fotos-status" role="status"></p>
   </div>
 </details>
