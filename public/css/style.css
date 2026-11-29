@@ -741,11 +741,18 @@ table a {
   50% { transform: scale(1.18); }
 }
 
-/* ===== Calculadora de frete: célula destacada ===== */
+/* ===== Calculadora de frete ===== */
 .fc-hit {
   background: var(--mh-primary) !important;
   color: #fff !important;
   font-weight: 700;
+}
+
+.fc-foto-canvas {
+  max-width: 100%;
+  max-height: 65vh;
+  cursor: crosshair;
+  touch-action: pinch-zoom;
 }
 
 /* ===== KPIs do dashboard ===== */

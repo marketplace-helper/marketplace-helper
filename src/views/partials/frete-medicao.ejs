@@ -1,0 +1,36 @@
+<details class="card shadow-sm mb-4">
+  <summary class="card-header fw-semibold">Medir caixa por foto</summary>
+  <div class="card-body">
+    <p>
+      <a href="/img/aruco-marker-id0-50mm.svg" download>Baixe o marcador ArUco ID 0</a>
+      e imprima em tamanho real. Confira se o quadrado preto mede 5 × 5 cm.
+    </p>
+    <p class="text-muted small">
+      Use duas fotos da mesma caixa, uma de cima e outra de lado. Em cada foto, coloque o
+      marcador sobre a face fotografada, com a borda superior paralela ao comprimento.
+      Enquadre a face inteira, os quatro cantos e a margem branca do marcador.
+      As fotos são analisadas no seu navegador.
+    </p>
+
+    <% for (const [face, label] of [['superior', 'Vista superior'], ['lateral', 'Vista lateral']]) { %>
+      <section class="border-top pt-3 mb-3" data-fc-foto="<%= face %>">
+        <label class="form-label fw-semibold" for="fc-foto-<%= face %>"><%= label %></label>
+        <input class="form-control" type="file" accept="image/*" id="fc-foto-<%= face %>" />
+        <p class="small mt-2 mb-0" data-foto-status role="status"></p>
+        <div data-foto-preview hidden>
+          <canvas class="fc-foto-canvas d-block rounded border my-2" tabindex="0"
+            aria-label="Foto da <%= label.toLowerCase() %> para marcar os cantos"
+            aria-describedby="fc-cantos-<%= face %>"></canvas>
+          <p class="small text-muted mb-2" id="fc-cantos-<%= face %>">
+            Clique nos cantos da face em sentido horário. Arraste um ponto para ajustá-lo.
+            Use as setas e Enter para marcar pelo teclado.
+          </p>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-foto-desfazer disabled>Desfazer último canto</button>
+        </div>
+      </section>
+    <% } %>
+
+    <button class="btn btn-primary" type="button" id="fc-aplicar-medidas" disabled>Aplicar medidas</button>
+    <p class="small mt-2 mb-0" id="fc-medicao-status" role="status"></p>
+  </div>
+</details>

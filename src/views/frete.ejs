@@ -9,20 +9,22 @@
     Com o preço de venda, mostra o custo de envio na tabela do Mercado Livre.
   </p>
 
+  <%- include('partials/frete-medicao') %>
+
   <!-- Formulário -->
   <div class="card shadow-sm mb-4">
     <div class="card-body">
       <div class="row g-3">
         <div class="col-6 col-md-3">
-          <label class="form-label">Largura</label>
+          <label class="form-label" for="fc-largura">Largura</label>
           <div class="input-group"><input type="text" inputmode="decimal" id="fc-largura" class="form-control" placeholder="0" /><span class="input-group-text">cm</span></div>
         </div>
         <div class="col-6 col-md-3">
-          <label class="form-label">Altura</label>
+          <label class="form-label" for="fc-altura">Altura</label>
           <div class="input-group"><input type="text" inputmode="decimal" id="fc-altura" class="form-control" placeholder="0" /><span class="input-group-text">cm</span></div>
         </div>
         <div class="col-6 col-md-3">
-          <label class="form-label">Comprimento</label>
+          <label class="form-label" for="fc-comprimento">Comprimento</label>
           <div class="input-group"><input type="text" inputmode="decimal" id="fc-comprimento" class="form-control" placeholder="0" /><span class="input-group-text">cm</span></div>
         </div>
         <div class="col-6 col-md-3">
@@ -86,4 +88,5 @@
 </div>
 
 <script src="/js/frete-calc.js"></script>
+<script type="module" src="/js/frete-medicao.js"></script>
 <%- include('partials/footer') %>
