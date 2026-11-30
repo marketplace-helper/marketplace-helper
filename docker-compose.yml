@@ -1,7 +1,8 @@
-# Postgres para desenvolvimento local.
-#   npm run db:up    -> sobe o banco (porta 5432) e espera ele ficar pronto
-#   npm run db:down  -> para o banco (os dados ficam no volume "pgdata")
-# Para apagar tudo e começar do zero: docker compose down -v
+# Ambiente local completo.
+#   docker compose up        -> banco + migrações + alíquotas + app (http://localhost:3333)
+#   npm run db:up            -> só o banco, já migrado e com as alíquotas (app roda no host)
+#   npm run db:down          -> para tudo (os dados ficam no volume "pgdata")
+# Para apagar o banco e começar do zero: docker compose down -v
 services:
   postgres:
     image: postgres:16-alpine
@@ -20,6 +21,44 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Roda uma vez e sai: aplica as migrações pendentes e grava as alíquotas (idempotente).
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    image: marketplace-helper-dev
+    command: sh -c "npx prisma migrate deploy && node prisma/seed/aliquotas.js"
+    environment:
+      DATABASE_URL: postgresql://mh:mh@postgres:5432/marketplace_helper?schema=public
+    volumes:
+      - ./prisma:/app/prisma
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    image: marketplace-helper-dev
+    command: node --watch src/server.js
+    # O .env é opcional: sem ele o app sobe com os segredos padrão de desenvolvimento.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://mh:mh@postgres:5432/marketplace_helper?schema=public
+      PORT: "3333"
+    ports:
+      - "3333:3333"
+    # Código montado do host: o "node --watch" reinicia ao salvar.
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./scripts:/app/scripts
+      - ./prisma:/app/prisma
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

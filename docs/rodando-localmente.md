@@ -6,8 +6,9 @@
 
 - **Node.js 22.13 ou superior** (desenvolvido em Node 24) — <https://nodejs.org>.
 - **Git**.
-- **Docker Desktop** — <https://www.docker.com/products/docker-desktop/>. O banco (PostgreSQL)
-  roda num container definido no `docker-compose.yml`. No Windows com WSL, ative a integração em
+- **Docker Desktop** — <https://www.docker.com/products/docker-desktop/>. Banco, migrações e (se
+  quiser) o próprio app rodam nos containers do `docker-compose.yml`. Com Docker, Node e `npm install`
+  no host são opcionais. No Windows com WSL, ative a integração em
   *Settings → Resources → WSL integration*.
 - Para conectar uma conta do Mercado Livre: as credenciais do **app da plataforma** no ML
   (`ML_APP_ID`, `ML_APP_SECRET`), com a Redirect URI `http://localhost:3333/api/ml/oauth/callback`
@@ -22,15 +23,56 @@ git clone https://github.com/bebaby-processosdigitais/marketplace-helper.git
 cd marketplace-helper
 ```
 
-## 2. Instalar as dependências
+## 2. Subir tudo com Docker (recomendado)
+
+```bash
+docker compose up        # ou: npm run docker
+```
+
+Um comando só, sem `npm install` nem `.env`. O compose sobe, em ordem:
+
+1. **`postgres`**: o banco, na porta 5432;
+2. **`migrate`**: aplica as migrações pendentes e grava as alíquotas tributárias
+   (PIS/Cofins/CBS/IBS), depois sai. Roda a cada `up` e não estraga nada se não houver mudança;
+3. **`app`**: o servidor em <http://localhost:3333>, com `node --watch` e as pastas `src/`,
+   `public/`, `scripts/` e `prisma/` montadas do seu disco, então salvar um arquivo reinicia o app.
+
+A primeira execução demora alguns minutos porque constrói a imagem (baixa o Node e roda o
+`npm ci`). Depois disso, o cache torna as próximas execuções rápidas. Use
+`docker compose up --build` (ou `npm run docker`) depois de mudar o `package.json`.
+
+Sem `.env`, o app usa os segredos padrão de desenvolvimento, o que basta para criar conta e navegar.
+Para conectar o Mercado Livre ou enviar e-mails, crie o `.env` (passo 4): o container `app` o lê
+automaticamente. O `DATABASE_URL` do `.env` é ignorado dentro do container, que sempre usa o banco
+do compose.
+
+Comandos úteis:
+
+- `docker compose down` para tudo (os dados ficam no volume `pgdata`);
+- `docker compose down -v` apaga o banco inteiro, para começar do zero;
+- `docker compose logs -f app` acompanha o log do servidor (inclui os e-mails locais, ver [Sem e-mail](#sem-e-mail));
+- `docker compose exec app npm run conta:liberar -- seu@email.com` roda um script dentro do container;
+- `docker compose run --rm migrate` reaplica migrações e seed depois de puxar uma migração nova
+  com o app já rodando.
+
+## 3. Alternativa: app no host, banco no Docker
+
+Se preferir rodar o Node direto na máquina (debugger da IDE, por exemplo):
 
 ```bash
 npm install
+cp .env.example .env
+npm run db:up    # sobe o Postgres, aplica as migrações e grava as alíquotas
+npm run dev      # ou: npm start
 ```
 
-O `postinstall` já gera o Prisma Client.
+O `db:up` faz numa só etapa o que antes eram três (`db:up`, `prisma migrate deploy`,
+`seed:aliquotas`). Rode de novo sempre que puxar uma migração nova.
 
-## 3. Criar o `.env`
+> **No Windows**, um duplo clique em **`INICIAR.BAT`** faz esse caminho: instala as dependências
+> (na primeira vez), prepara o banco no Docker, libera a porta 3333 e abre o navegador.
+
+## 4. O `.env` (opcional no Docker, obrigatório no host)
 
 ```bash
 cp .env.example .env
@@ -43,7 +85,7 @@ node -e "console.log('SESSION_SECRET=' + require('crypto').randomBytes(32).toStr
 node -e "console.log('ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Mínimo para subir:
+Mínimo para subir no host:
 
 ```
 PORT=3333
@@ -61,23 +103,6 @@ verdade, `RESEND_API_KEY`, `MAIL_FROM` e `ADMIN_EMAILS`. A lista completa está 
 > Guarde a `ENCRYPTION_KEY`. Se ela mudar, os tokens do ML gravados no banco ficam ilegíveis e será
 > preciso reconectar a conta.
 
-## 4. Preparar o banco
-
-Com o Docker Desktop aberto:
-
-```bash
-npm run db:up            # sobe o Postgres (porta 5432) e espera ficar pronto
-npx prisma migrate deploy
-npm run seed:aliquotas
-```
-
-Cria as tabelas no Postgres local e grava as alíquotas tributárias (PIS/Cofins/CBS/IBS). Os dados
-ficam no volume `pgdata` do Docker e sobrevivem a reinícios. Comandos úteis:
-
-- `npm run db:down` para o banco (sem apagar os dados);
-- `docker compose down -v` apaga o banco inteiro, para começar do zero;
-- `npx prisma studio` abre uma interface para ver e editar as tabelas.
-
 ### Vindo do SQLite
 
 O script de cópia do SQLite para o Postgres (`scripts/sqlite-para-postgres.js`) foi removido
@@ -85,17 +110,11 @@ depois da virada de staging e produção. Se você ainda tem um `prisma/dev.db` 
 manter, recupere o script do histórico do git (commit `68a5b9e`) e rode
 `node scripts/sqlite-para-postgres.js prisma/dev.db` num Postgres vazio e já migrado.
 
-## 5. Iniciar
-
-```bash
-npm start        # ou: npm run dev (reinicia ao salvar)
-```
+## 5. Endereços
 
 - Aplicação: <http://localhost:3333>
 - Documentação da API (Swagger): <http://localhost:3333/api/docs>
-
-> **No Windows**, um duplo clique em **`INICIAR.BAT`** faz os passos 2 a 5: instala as dependências
-> (na primeira vez), sobe o Postgres no Docker, prepara o banco, libera a porta 3333 e abre o navegador.
+- `npx prisma studio` (no host) abre uma interface para ver e editar as tabelas.
 
 ## 6. Primeiro uso
 
@@ -103,6 +122,7 @@ npm start        # ou: npm run dev (reinicia ao salvar)
 
    ```bash
    npm run conta:liberar -- seu@email.com
+   # no Docker: docker compose exec app npm run conta:liberar -- seu@email.com
    ```
 
    Isso confirma o e-mail e coloca a conta em uso completo (`COMPLETO`). Para testar o modo teste,
@@ -148,6 +168,9 @@ Abre em <http://localhost:8080>. Os botões *Entrar* e *Crie sua conta* usam `wi
 |---|---|
 | `npm start` | Inicia o servidor (`node src/server.js`) |
 | `npm run dev` | Inicia com *watch* (reinício automático ao salvar) |
+| `npm run docker` | Sobe tudo no Docker: banco, migrações + alíquotas e app com *watch* (`docker compose up --build`) |
+| `npm run db:up` | Sobe só o Postgres no Docker, aplica as migrações e grava as alíquotas |
+| `npm run db:down` | Para os containers (os dados ficam no volume `pgdata`) |
 | `npm run start:prod` | Aplica as migrações, grava as alíquotas e inicia (usado no deploy) |
 | `npm run seed:aliquotas` | Grava/atualiza as linhas de `AliquotaTributaria` a partir de `prisma/seed/aliquotas.js` |
 | `npm test` | Roda os testes (`node --test`, pasta `test/`) |
@@ -177,7 +200,8 @@ os demais testes, incluindo os de geometria com ArUco.
 - **Porta 3333 ocupada (`EADDRINUSE`):** há um servidor antigo rodando. O `INICIAR.BAT` libera a
   porta sozinho; manualmente, encerre o processo Node.
 - **A tela mostra código antigo:** reinicie o servidor (ou use `npm run dev`).
-- **Campos do Prisma "unknown" / coluna inexistente:** rode `npx prisma migrate deploy` e `npx prisma generate`.
+- **Campos do Prisma "unknown" / coluna inexistente:** no Docker, `docker compose up --build`; no host, `npm run db:up` e `npx prisma generate`.
+- **Porta 5432 ou 3333 ocupada ao subir o compose:** há outro Postgres ou o app rodando no host; pare-o ou rode só `npm run db:up`.
 - **Login não "segura":** remova `NODE_ENV=production` do `.env`.
 - **E-mail de confirmação não chega:** local, deixe `RESEND_API_KEY` vazia e pegue o link no terminal,
   ou use `npm run conta:liberar -- <email>`. Com Resend: confira `RESEND_API_KEY` e `MAIL_FROM`
