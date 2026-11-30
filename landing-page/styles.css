@@ -247,3 +247,66 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
   padding: 1.5rem 0;
   background: var(--mh-surface);
 }
+
+/* Carrossel de telas */
+.lp-carousel { max-width: 1040px; padding-bottom: 3rem; }
+.lp-carousel .mockup img { display: block; height: auto; }
+.lp-carousel-caption { text-align: center; padding: 1.5rem 1rem 0; }
+.lp-carousel .carousel-indicators { margin-bottom: 0; }
+.lp-carousel .carousel-indicators [data-bs-target] {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 0;
+  background-color: var(--mh-primary);
+}
+.lp-carousel .carousel-control-prev,
+.lp-carousel .carousel-control-next { width: auto; opacity: 1; top: 0; bottom: 8rem; }
+.lp-carousel .carousel-control-prev { left: -24px; }
+.lp-carousel .carousel-control-next { right: -24px; }
+.lp-carousel-ctrl {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  color: var(--mh-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 41, 0.12);
+  transition: transform 0.15s ease;
+}
+.lp-carousel .carousel-control-prev:hover .lp-carousel-ctrl,
+.lp-carousel .carousel-control-next:hover .lp-carousel-ctrl { transform: scale(1.06); }
+@media (max-width: 1100px) {
+  .lp-carousel .carousel-control-prev { left: 8px; }
+  .lp-carousel .carousel-control-next { right: 8px; }
+}
+@media (max-width: 576px) {
+  .lp-carousel-ctrl { width: 38px; height: 38px; font-size: 1rem; }
+}
+
+/* Conta de teste */
+.trial-box {
+  background: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: 18px;
+  padding: 2.5rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 41, 0.06);
+}
+.trial-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--mh-bg);
+  border: 1px solid var(--mh-border);
+  border-radius: 14px;
+  padding: 1.2rem;
+}
+.trial-item > i { font-size: 1.5rem; color: var(--mh-primary); margin-bottom: 4px; }
+.trial-item strong { font-size: 1.05rem; }
+@media (max-width: 576px) {
+  .trial-box { padding: 1.5rem; }
+}

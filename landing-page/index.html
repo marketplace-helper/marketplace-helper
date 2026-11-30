@@ -27,8 +27,10 @@
       <div class="collapse navbar-collapse" id="lpnav">
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
           <li class="nav-item"><a class="nav-link" href="#problema">O problema</a></li>
+          <li class="nav-item"><a class="nav-link" href="#telas">Telas</a></li>
           <li class="nav-item"><a class="nav-link" href="#recursos">Recursos</a></li>
           <li class="nav-item"><a class="nav-link" href="#como-funciona">Como funciona</a></li>
+          <li class="nav-item"><a class="nav-link" href="#teste-gratis">Teste grátis</a></li>
           <li class="nav-item"><a class="nav-link" href="#faq">Dúvidas</a></li>
           <li class="nav-item ms-lg-2 d-flex gap-2">
             <a class="btn btn-outline-secondary px-3" href="/login" data-app-link>Entrar</a>
@@ -121,8 +123,66 @@
     </div>
   </section>
 
+  <!-- Telas (carrossel de prints) -->
+  <section id="telas" class="py-6">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="badge-pill mb-3"><i class="bi bi-display"></i> Por dentro do sistema</span>
+        <h2 class="fw-bold">Veja o Marketplace Helper em ação</h2>
+        <p class="text-muted">Telas reais do sistema: dashboard, medição de produto e regras de negócio.</p>
+      </div>
+      <div id="telasCarousel" class="carousel slide lp-carousel mx-auto" data-bs-ride="carousel" data-bs-interval="6000">
+        <div class="carousel-indicators">
+          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Dashboard"></button>
+          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="1" aria-label="Medição de produto"></button>
+          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="2" aria-label="Regras de negócio"></button>
+        </div>
+        <div class="carousel-inner">
+          <div class="carousel-item active">
+            <div class="mockup shadow-lg">
+              <div class="mockup-bar"><span></span><span></span><span></span></div>
+              <img src="assets/prints/dashboard.png" class="d-block w-100" width="1919" height="1079" alt="Dashboard com indicadores de desempenho, estoque e saúde financeira" />
+            </div>
+            <div class="lp-carousel-caption">
+              <h5 class="fw-bold mb-1">Dashboard</h5>
+              <p class="text-muted mb-0">Desempenho, estoque e saúde financeira em KPIs clicáveis, com alerta de frete divergente.</p>
+            </div>
+          </div>
+          <div class="carousel-item">
+            <div class="mockup shadow-lg">
+              <div class="mockup-bar"><span></span><span></span><span></span></div>
+              <img src="assets/prints/medicao.png" class="d-block w-100" width="1919" height="1079" loading="lazy" alt="Tela de medição de produto com fotos, marcador ArUco e balança" />
+            </div>
+            <div class="lp-carousel-caption">
+              <h5 class="fw-bold mb-1">Medição de produto</h5>
+              <p class="text-muted mb-0">Medidas pela câmera com marcador impresso e peso direto da balança, salvos por SKU.</p>
+            </div>
+          </div>
+          <div class="carousel-item">
+            <div class="mockup shadow-lg">
+              <div class="mockup-bar"><span></span><span></span><span></span></div>
+              <img src="assets/prints/regras.png" class="d-block w-100" width="1917" height="1079" loading="lazy" alt="Tela de regras de negócio com regime tributário e alíquotas" />
+            </div>
+            <div class="lp-carousel-caption">
+              <h5 class="fw-bold mb-1">Regras de negócio</h5>
+              <p class="text-muted mb-0">Regime tributário, ICMS, IPI, DIFAL e custo operacional entram no cálculo da margem.</p>
+            </div>
+          </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#telasCarousel" data-bs-slide="prev">
+          <span class="lp-carousel-ctrl"><i class="bi bi-chevron-left"></i></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#telasCarousel" data-bs-slide="next">
+          <span class="lp-carousel-ctrl"><i class="bi bi-chevron-right"></i></span>
+          <span class="visually-hidden">Próxima</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- Recursos -->
-  <section id="recursos" class="py-6">
+  <section id="recursos" class="py-6 bg-soft">
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="fw-bold">Tudo que você precisa para decidir com dados</h2>
@@ -179,7 +239,7 @@
   </section>
 
   <!-- Como funciona -->
-  <section id="como-funciona" class="py-6 bg-soft">
+  <section id="como-funciona" class="py-6">
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="fw-bold">Comece em 3 passos</h2>
@@ -199,6 +259,51 @@
           <div class="step-num">3</div>
           <h5 class="mt-3">Lucre com clareza</h5>
           <p class="text-muted">Preencha os custos, veja a margem de cada item e corrija o que está no vermelho.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conta de teste -->
+  <section id="teste-gratis" class="py-6 bg-soft">
+    <div class="container">
+      <div class="trial-box">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-6">
+            <span class="badge-pill mb-3"><i class="bi bi-gift"></i> Teste grátis</span>
+            <h2 class="fw-bold mb-3">Experimente antes de decidir</h2>
+            <p class="text-muted mb-4">
+              Toda conta nova começa no <strong>modo teste</strong>, liberado assim que você confirma o e-mail.
+              Conecte sua conta do Mercado Livre, importe seus anúncios e veja lucro, margem e frete
+              divergente com os seus próprios dados — sem cartão de crédito.
+            </p>
+            <a class="btn btn-primary btn-lg px-4" href="/register" data-app-link><i class="bi bi-person-plus"></i> Começar o teste</a>
+          </div>
+          <div class="col-lg-6">
+            <div class="row g-3">
+              <div class="col-sm-6"><div class="trial-item h-100">
+                <i class="bi bi-calendar-check"></i>
+                <strong>14 dias</strong>
+                <span class="text-muted small">de acesso a todas as telas do sistema</span>
+              </div></div>
+              <div class="col-sm-6"><div class="trial-item h-100">
+                <i class="bi bi-cloud-download"></i>
+                <strong>3 importações por dia</strong>
+                <span class="text-muted small">sincronize seus anúncios do Mercado Livre quando quiser</span>
+              </div></div>
+              <div class="col-sm-6"><div class="trial-item h-100">
+                <i class="bi bi-collection"></i>
+                <strong>Até 50 anúncios</strong>
+                <span class="text-muted small">por importação, suficiente para avaliar seu catálogo</span>
+              </div></div>
+              <div class="col-sm-6"><div class="trial-item h-100">
+                <i class="bi bi-credit-card-2-front"></i>
+                <strong>Sem cartão</strong>
+                <span class="text-muted small">só criar a conta e confirmar o e-mail</span>
+              </div></div>
+            </div>
+            <p class="text-muted small mt-3 mb-0"><i class="bi bi-info-circle"></i> No modo teste a sincronização automática (00h e 12h) fica desligada. Quer liberar o plano completo? Fale com a gente.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -268,6 +373,10 @@
         <div class="accordion-item">
           <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q6">Como funciona o "frete divergente"?</button></h2>
           <div id="q6" class="accordion-collapse collapse" data-bs-parent="#faqAcc"><div class="accordion-body text-muted">Você informa as medidas e o peso do produto (manualmente ou medindo pelo celular com câmera + balança). Calculamos o frete real pela tabela de cubagem do Mercado Livre e comparamos com o frete cobrado hoje. Se houver diferença, avisamos — geralmente é sinal de dimensões mal cadastradas no anúncio.</div></div>
+        </div>
+        <div class="accordion-item">
+          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q7">Como funciona a conta de teste?</button></h2>
+          <div id="q7" class="accordion-collapse collapse" data-bs-parent="#faqAcc"><div class="accordion-body text-muted">Ao confirmar o e-mail, sua conta entra no modo teste por 14 dias: até 3 importações manuais de anúncios por dia, com até 50 anúncios em cada uma. A sincronização automática fica desligada nesse período. Para liberar o plano completo, fale com a gente pelo WhatsApp.</div></div>
         </div>
       </div>
     </div>
