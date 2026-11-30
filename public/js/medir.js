@@ -1,115 +1,131 @@
-// Fluxo de medição da página /medir: câmera (simulada) + balança (ESP32 que grava o peso no SKU pela API).
+// Recebe o peso da balança e salva as medidas do SKU.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const btnMedir = $("btnMedir");
-  if (!btnMedir) return;
-
   const btnBalanca = $("btnBalanca");
   const labelBalanca = btnBalanca.innerHTML; // para restaurar depois da espera
   const btnSalvar = $("btnSalvarMedicao");
+  const labelSalvar = btnSalvar.innerHTML;
+  const inputSku = $("medSku");
+  const fotos = $("medFotos");
+  const inputPeso = $("medPeso");
+  const scale = $("medScale");
+  const status = $("medScaleStatus");
 
-  const rnd = (a, b, dec = 0) => {
-    const v = a + Math.random() * (b - a);
-    return dec ? +v.toFixed(dec) : Math.round(v);
-  };
   const brl = (v) => "R$ " + Number(v).toFixed(2).replace(".", ",");
   const numv = (id) => parseFloat(String($(id).value).replace(",", "."));
   const esc = (s) => String(s).replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
 
-  // --- Câmera: mede L/A/C ---
-  btnMedir.addEventListener("click", function () {
-    const scanner = $("medScanner");
-    const status = $("medScanStatus");
-    scanner.classList.remove("done");
-    scanner.classList.add("scanning");
-    status.textContent = "Medindo…";
-    btnMedir.disabled = true;
-    setTimeout(function () {
-      $("medL").value = rnd(10, 40);
-      $("medA").value = rnd(5, 30);
-      $("medC").value = rnd(12, 50);
-      scanner.classList.remove("scanning");
-      scanner.classList.add("done");
-      status.textContent = "Dimensões capturadas";
-      btnMedir.disabled = false;
-    }, 1800);
-  });
+  let scaleJob = null;
+  let skuPesoRecebido;
 
-  // --- Balança: espera o ESP32 (físico ou simulado no Wokwi) gravar o peso no SKU ---
-  // O ESP32 envia o peso para POST /api/iot/medidas. Aqui lemos o peso do SKU ao clicar e
-  // consultamos até ele mudar. Por isso: clique em "conectar" ANTES de pesar o produto.
-  // Limitação: uma pesagem com o mesmo valor da anterior não é percebida.
-  let scaleJob = null; // existe enquanto aguarda; um novo clique cancela
-
-  async function fetchPeso(sku) {
-    const r = await fetch("/medir/peso?sku=" + encodeURIComponent(sku));
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.ok) throw new Error(data.error || "Falha ao consultar o peso.");
-    return data.pesoReal; // número ou null
+  function limparPesoRecebido() {
+    if (skuPesoRecebido) inputPeso.value = "";
+    skuPesoRecebido = null;
+    scale.classList.remove("done");
+    status.textContent = "Aguardando início da pesagem";
   }
 
-  btnBalanca.addEventListener("click", async function () {
-    if (scaleJob) { scaleJob.cancelled = true; return; }
+  function atualizarSku() {
+    const sku = inputSku.value.trim();
+    fotos.disabled = !sku;
+    if (scaleJob && scaleJob.sku !== sku) scaleJob.cancelled = true;
+    if (skuPesoRecebido && skuPesoRecebido !== sku) limparPesoRecebido();
+  }
 
-    const sku = $("medSku").value.trim();
-    if (!sku) { alert("Informe o SKU antes de pesar: a balança grava o peso nesse SKU."); return; }
+  inputSku.addEventListener("input", atualizarSku);
+  window.addEventListener("pageshow", atualizarSku);
+  atualizarSku();
+  inputPeso.addEventListener("input", () => {
+    if (skuPesoRecebido) {
+      skuPesoRecebido = null;
+      limparPesoRecebido();
+    }
+  });
 
-    const scale = $("medScale");
-    const status = $("medScaleStatus");
-    const valEl = $("medScaleValue");
-    const job = { cancelled: false };
+  async function consultarPeso(sku) {
+    const response = await fetch("/medir/peso?sku=" + encodeURIComponent(sku), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.redirected || response.status === 401) {
+      throw Object.assign(new Error("Entre novamente para usar a balança."), { status: 401 });
+    }
+    const dados = await response.json().catch(() => null);
+    if (!response.ok || !dados?.ok) {
+      throw Object.assign(new Error(dados?.error || "Não foi possível consultar o peso do SKU."),
+        { status: response.status });
+    }
+    return dados;
+  }
+
+  btnBalanca.addEventListener("click", async () => {
+    if (scaleJob) {
+      scaleJob.cancelled = true;
+      status.textContent = "Encerrando a espera…";
+      return;
+    }
+    if (btnSalvar.disabled) return;
+
+    const sku = inputSku.value.trim();
+    if (!sku) {
+      status.textContent = "Informe o SKU antes de pesar.";
+      inputSku.focus();
+      return;
+    }
+
+    const job = { sku, cancelled: false };
     scaleJob = job;
-
-    scale.classList.remove("done");
+    limparPesoRecebido();
     scale.classList.add("scanning");
-    valEl.textContent = "…";
-    status.textContent = "Lendo o peso atual do SKU…";
+    status.textContent = "Consultando o peso do SKU…";
     btnBalanca.innerHTML = '<i class="bi bi-x-circle"></i> Cancelar espera';
+    btnSalvar.disabled = true;
 
     try {
-      const antes = await fetchPeso(sku);
-      status.textContent = "Aguardando a balança… coloque o produto";
-
-      const limite = Date.now() + 60000;
-      let peso = null;
-      while (!job.cancelled && Date.now() < limite) {
+      const { pesagemId: pesagemAnterior } = await consultarPeso(sku);
+      if (!job.cancelled) status.textContent = "Aguardando pesagem. Pressione ENVIAR no Wokwi.";
+      const limite = performance.now() + 60000;
+      while (!job.cancelled && performance.now() < limite) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         if (job.cancelled) break;
+        let leitura;
         try {
-          const atual = await fetchPeso(sku);
-          if (atual != null && atual !== antes) { peso = atual; break; }
-        } catch (_) { /* falha momentânea de rede: tenta de novo */ }
+          leitura = await consultarPeso(sku);
+        } catch (erro) {
+          if (erro.status && erro.status < 500) throw erro;
+          continue;
+        }
+        if (job.cancelled) break;
+        const { pesoReal: peso, pesagemId } = leitura;
+        if (pesagemId && pesagemId !== pesagemAnterior && Number.isFinite(peso) && peso > 0) {
+          inputPeso.value = String(peso).replace(".", ",");
+          skuPesoRecebido = sku;
+          scale.classList.add("done");
+          status.textContent = "Peso recebido";
+          return;
+        }
       }
-
-      if (job.cancelled) {
-        status.textContent = "Espera cancelada";
-        valEl.textContent = "—";
-      } else if (peso == null) {
-        status.textContent = "Nenhuma pesagem nova chegou";
-        valEl.textContent = "—";
-        alert("Nenhuma pesagem nova chegou. Confira se o SKU na balança é o mesmo e se o peso é diferente do anterior.");
-      } else {
-        const txt = String(peso).replace(".", ",");
-        $("medPeso").value = txt;
-        valEl.textContent = txt + " kg";
-        scale.classList.add("done");
-        status.textContent = "Peso recebido";
-      }
-    } catch (e) {
-      status.textContent = "Balança indisponível";
-      valEl.textContent = "—";
-      alert(e.message);
+      status.textContent = job.cancelled
+        ? "Espera encerrada."
+        : "Nenhuma pesagem chegou. Confira o SKU e o resultado do envio no Wokwi.";
+    } catch (erro) {
+      status.textContent = job.cancelled ? "Espera encerrada." : erro.message;
     } finally {
       scale.classList.remove("scanning");
       scaleJob = null;
       btnBalanca.innerHTML = labelBalanca;
+      btnSalvar.disabled = false;
     }
   });
 
   // --- Salvar + comparar ---
   btnSalvar.addEventListener("click", async function () {
-    const sku = $("medSku").value.trim();
-    if (!sku) { alert("Informe o SKU do produto."); return; }
+    const sku = inputSku.value.trim();
+    if (!sku) {
+      alert("Informe o SKU do produto.");
+      inputSku.focus();
+      return;
+    }
     if (!(numv("medL") > 0 && numv("medA") > 0 && numv("medC") > 0 && numv("medPeso") > 0)) {
       alert("Preencha as dimensões e o peso (meça ou digite).");
       return;
@@ -135,7 +151,7 @@
       alert("Erro ao salvar: " + e.message);
     } finally {
       btnSalvar.disabled = false;
-      btnSalvar.innerHTML = '<i class="bi bi-check2-circle"></i> Calcular e salvar';
+      btnSalvar.innerHTML = labelSalvar;
     }
   });
 
@@ -146,9 +162,8 @@
   function renderResult(data, sku) {
     const res = $("medResult");
     const body = $("medResultBody");
-    const l = numv("medL"), a = numv("medA"), c = numv("medC"), p = numv("medPeso");
-    const cub = (l * a * c) / 6000;
-    const cons = Math.max(p, cub);
+    const cub = (data.largura * data.altura * data.comprimento) / 6000;
+    const cons = Math.max(data.pesoReal, cub);
 
     let html = '<div class="fw-semibold mb-2"><i class="bi bi-rulers text-primary"></i> Resultado — SKU ' + esc(sku) + "</div>";
     html += '<div class="row text-center g-2 mb-2">';

@@ -144,6 +144,7 @@ export async function setDimsForSku(userId, sku, dims = {}) {
   for (const campo of CAMPOS_MEDIDAS) {
     if (dims[campo] !== undefined) data[campo] = posOrNull(dims[campo]);
   }
+  if (data.pesoReal !== undefined) data.pesagemId = data.pesoReal === null ? null : dims.pesagemId ?? null;
   const afetados = Object.keys(data).length
     ? (await prisma.item.updateMany({ where: { userId, sku }, data })).count
     : await prisma.item.count({ where: { userId, sku } });
@@ -168,22 +169,34 @@ export async function setDimsForSku(userId, sku, dims = {}) {
   return { ...merged, afetados, comparacao: div, tamanho: tam ? tam.tamanho : null };
 }
 
+export async function listSkus(userId) {
+  const rows = await prisma.item.findMany({
+    where: { userId, sku: { not: null } },
+    select: { sku: true },
+    distinct: ["sku"],
+    orderBy: { sku: "asc" },
+  });
+  return [...new Set(rows.map(({ sku }) => sku.trim()).filter(Boolean))];
+}
+
 // Medidas atuais de um SKU (primeiro valor não nulo entre os anúncios dele).
-// Usada pela balança: a página /medir (e o app) consultam o peso que o ESP32 gravou.
 // Devolve null se nenhum anúncio da conta tem esse SKU.
 export async function getSkuMedidas(userId, sku) {
   const itens = await prisma.item.findMany({
     where: { userId, sku },
-    select: { largura: true, altura: true, comprimento: true, pesoReal: true },
+    select: { largura: true, altura: true, comprimento: true, pesoReal: true, pesagemId: true },
+    orderBy: { id: "asc" },
   });
   if (itens.length === 0) return null;
   const pick = (campo) => itens.find((it) => it[campo] != null)?.[campo] ?? null;
+  const pesagem = itens.find((it) => it.pesoReal != null);
   return {
     sku,
     afetados: itens.length,
     largura: pick("largura"),
     altura: pick("altura"),
     comprimento: pick("comprimento"),
-    pesoReal: pick("pesoReal"),
+    pesoReal: pesagem?.pesoReal ?? null,
+    pesagemId: pesagem?.pesagemId ?? null,
   };
 }

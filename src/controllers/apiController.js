@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { signToken } from "../config/jwt.js";
 import {
   findByEmail, verifyPassword, validatePassword, createUser,
@@ -148,8 +149,23 @@ export function syncStatus(req, res) {
 // ===== IoT (dispositivo ESP32 autenticado com token Bearer) =====
 export async function iotMedidas(req, res) {
   const { sku, pesoKg, largura, altura, comprimento } = req.body || {};
-  if (!sku) return res.status(400).json({ error: "SKU ausente." });
-  const r = await setDimsForSku(req.user.id, sku, { largura, altura, comprimento, pesoReal: pesoKg });
+  if (typeof sku !== "string" || !sku.trim()) return res.status(400).json({ error: "SKU ausente ou inválido." });
+
+  const medidas = { largura, altura, comprimento, pesoReal: pesoKg };
+  if (Object.values(medidas).every((valor) => valor === undefined)) {
+    return res.status(400).json({ error: "Informe o peso ou pelo menos uma dimensão." });
+  }
+  for (const [campo, valor] of Object.entries(medidas)) {
+    if (valor === undefined) continue;
+    const numero = typeof valor === "string" ? Number(valor.replace(",", ".")) : valor;
+    if (!Number.isFinite(numero) || numero <= 0) {
+      return res.status(400).json({ error: "Peso e dimensões devem ser números positivos." });
+    }
+    medidas[campo] = numero;
+  }
+  const r = await setDimsForSku(req.user.id, sku, {
+    ...medidas, pesagemId: pesoKg === undefined ? undefined : randomUUID(),
+  });
   if (r.afetados === 0) return res.status(404).json({ error: "Nenhum anúncio com esse SKU." });
   const c = r.comparacao || {};
   res.status(201).json({

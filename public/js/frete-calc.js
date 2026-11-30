@@ -135,9 +135,75 @@ var WEIGHT_ROWS = [
     if (cell) cell.classList.add("fc-hit");
   }
 
-  ["fc-largura", "fc-altura", "fc-comprimento", "fc-peso", "fc-preco"].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.addEventListener("input", calc);
+  const buscaSku = document.getElementById("fc-busca-sku");
+  const inputSku = document.getElementById("fc-sku");
+  const statusSku = document.getElementById("fc-sku-status");
+  const campos = [
+    ["largura", "fc-largura", "largura"],
+    ["altura", "fc-altura", "altura"],
+    ["comprimento", "fc-comprimento", "comprimento"],
+    ["pesoReal", "fc-peso", "peso real"],
+  ];
+  let buscaAtual;
+
+  function mostrarStatusSku(texto, cor) {
+    statusSku.textContent = texto;
+    statusSku.className = "small mt-2 mb-0 text-" + cor;
+  }
+
+  function cancelarBuscaSku() {
+    buscaAtual?.abort();
+    mostrarStatusSku("", "muted");
+  }
+
+  inputSku.addEventListener("input", cancelarBuscaSku);
+  document.getElementById("fc-preco").addEventListener("input", calc);
+  for (const [, id] of campos) {
+    document.getElementById(id).addEventListener("input", () => {
+      if (buscaAtual) cancelarBuscaSku();
+      calc();
+    });
+  }
+
+  buscaSku.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    buscaAtual?.abort();
+    const sku = inputSku.value.trim();
+    if (!sku) {
+      mostrarStatusSku("Digite ou escolha um SKU.", "danger");
+      return;
+    }
+    const busca = new AbortController();
+    buscaAtual = busca;
+    mostrarStatusSku("Buscando medidas e peso…", "muted");
+
+    try {
+      const resposta = await fetch("/frete/medidas?sku=" + encodeURIComponent(sku), { signal: busca.signal });
+      const dados = await resposta.json().catch(() => null);
+      if (busca.signal.aborted) return;
+      if (!resposta.ok || !dados?.ok) {
+        mostrarStatusSku(dados?.error || "Não foi possível consultar o SKU. Tente novamente.", "danger");
+        return;
+      }
+
+      const ausentes = [];
+      for (const [chave, id, rotulo] of campos) {
+        const valor = dados[chave];
+        const preenchido = Number.isFinite(valor) && valor > 0;
+        document.getElementById(id).value = preenchido ? String(valor).replace(".", ",") : "";
+        if (!preenchido) ausentes.push(rotulo);
+      }
+      calc();
+      if (ausentes.length) {
+        mostrarStatusSku(`SKU ${dados.sku} encontrado. Preencha manualmente: ${ausentes.join(", ")}.`, "warning-emphasis");
+      } else {
+        mostrarStatusSku(`Medidas e peso carregados para o SKU ${dados.sku}.`, "success");
+      }
+    } catch {
+      if (!busca.signal.aborted) mostrarStatusSku("Não foi possível consultar o SKU. Tente novamente.", "danger");
+    } finally {
+      if (buscaAtual === busca) buscaAtual = null;
+    }
   });
 
   buildTable(); // monta a tabela de referência uma vez

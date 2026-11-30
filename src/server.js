@@ -33,6 +33,12 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "..", "public")));
 
+// O worker usa a versão clássica do detector, publicada em js-aruco2.
+const arucoSources = path.dirname(fileURLToPath(import.meta.resolve("js-aruco2")));
+app.get(["/vendor/js-aruco2/cv.js", "/vendor/js-aruco2/aruco.js"], (req, res) => {
+  res.sendFile(path.basename(req.path), { root: arucoSources });
+});
+
 // Sessao por cookie (login)
 app.use(
   cookieSession({

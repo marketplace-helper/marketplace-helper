@@ -4,8 +4,11 @@
 
 ## Pré-requisitos
 
-- **Node.js 20 ou superior** (desenvolvido em Node 24) — <https://nodejs.org>.
+- **Node.js 22.13 ou superior** (desenvolvido em Node 24) — <https://nodejs.org>.
 - **Git**.
+- **Docker Desktop** — <https://www.docker.com/products/docker-desktop/>. O banco (PostgreSQL)
+  roda num container definido no `docker-compose.yml`. No Windows com WSL, ative a integração em
+  *Settings → Resources → WSL integration*.
 - Para conectar uma conta do Mercado Livre: as credenciais do **app da plataforma** no ML
   (`ML_APP_ID`, `ML_APP_SECRET`), com a Redirect URI `http://localhost:3333/api/ml/oauth/callback`
   cadastrada e **PKCE** habilitado. Ver [Integração com o Mercado Livre](integracao-mercado-livre.md).
@@ -46,7 +49,7 @@ Mínimo para subir:
 PORT=3333
 SESSION_SECRET=<valor_gerado>
 ENCRYPTION_KEY=<valor_gerado>
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://mh:mh@localhost:5432/marketplace_helper?schema=public"
 APP_URL=http://localhost:3333
 ```
 
@@ -60,13 +63,35 @@ verdade, `RESEND_API_KEY`, `MAIL_FROM` e `ADMIN_EMAILS`. A lista completa está 
 
 ## 4. Preparar o banco
 
+Com o Docker Desktop aberto:
+
 ```bash
+npm run db:up            # sobe o Postgres (porta 5432) e espera ficar pronto
 npx prisma migrate deploy
 npm run seed:aliquotas
 ```
 
-Cria o `prisma/dev.db` (SQLite) com todas as migrações aplicadas e grava as alíquotas tributárias
-(PIS/Cofins/CBS/IBS).
+Cria as tabelas no Postgres local e grava as alíquotas tributárias (PIS/Cofins/CBS/IBS). Os dados
+ficam no volume `pgdata` do Docker e sobrevivem a reinícios. Comandos úteis:
+
+- `npm run db:down` para o banco (sem apagar os dados);
+- `docker compose down -v` apaga o banco inteiro, para começar do zero;
+- `npx prisma studio` abre uma interface para ver e editar as tabelas.
+
+### Vindo do SQLite
+
+> Para importar dados legados, deixe `npm run seed:aliquotas` para depois da cópia. O script
+> recusa um Postgres que já tenha dados nas tabelas importadas, inclusive alíquotas.
+
+Se você já tinha um `prisma/dev.db` com dados, troque o `DATABASE_URL` do seu `.env` pelo de cima,
+suba o banco, rode `npx prisma migrate deploy` e copie os dados:
+
+```bash
+npm run db:migrar-sqlite -- prisma/dev.db
+```
+
+O script usa `node:sqlite`, só grava num Postgres vazio e confere a contagem de linhas de cada
+tabela no fim. Após a cópia, rode `npm run seed:aliquotas` para atualizar as alíquotas do app.
 
 ## 5. Iniciar
 
@@ -78,7 +103,7 @@ npm start        # ou: npm run dev (reinicia ao salvar)
 - Documentação da API (Swagger): <http://localhost:3333/api/docs>
 
 > **No Windows**, um duplo clique em **`INICIAR.BAT`** faz os passos 2 a 5: instala as dependências
-> (na primeira vez), prepara o banco, libera a porta 3333 e abre o navegador.
+> (na primeira vez), sobe o Postgres no Docker, prepara o banco, libera a porta 3333 e abre o navegador.
 
 ## 6. Primeiro uso
 
@@ -139,6 +164,21 @@ Abre em <http://localhost:8080>. Os botões *Entrar* e *Crie sua conta* usam `wi
 | `npm run prisma:studio` | Abre o Prisma Studio (inspeção visual do banco) |
 | `npm run conta:liberar -- <email>` | Confirma o e-mail e libera o uso completo de uma conta no banco do `.env` |
 | `npm run mock:anuncios -- <email>` | (só local) Grava 19 anúncios fictícios em 14 SKUs na conta, sem precisar do Mercado Livre. Rodar de novo substitui os fictícios (`MLB99…`) |
+| `npm run wokwi:tunnel` | Abre um túnel HTTPS temporário para a porta local do app (ver [Balança no Wokwi](INTEGRACAO.md)) |
+
+### Teste de integração da balança
+
+Use um PostgreSQL separado para o teste. A integração cria contas e anúncios temporários e
+valida o envio pela API, a leitura no site e o isolamento entre contas.
+
+```bash
+export SCALE_TEST_DATABASE_URL='postgresql://usuario:senha@localhost:5432/banco_de_teste?schema=public'
+DATABASE_URL="$SCALE_TEST_DATABASE_URL" npx prisma migrate deploy
+npm test
+```
+
+Sem `SCALE_TEST_DATABASE_URL` no ambiente do processo, `npm test` pula a integração IoT e roda
+os demais testes, incluindo os de geometria com ArUco.
 
 ## Solução de problemas
 

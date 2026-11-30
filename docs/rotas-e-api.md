@@ -18,8 +18,8 @@ aos administradores; o token do link é a autorização).
 | GET | `/produtos` | Produtos por SKU (custo, medidas, frete cobrado × real) |
 | POST | `/produtos/custo` | Define o custo de um SKU |
 | POST | `/produtos/medidas` | Define as medidas de um SKU e devolve a comparação de frete |
-| GET | `/medir` · `/medir/peso` | Medição do produto (câmera + balança simuladas) |
-| GET | `/frete` | Calculadora de frete |
+| GET | `/medir` · `/medir/peso` | Medição com fotos ArUco e consulta do peso salvo no SKU |
+| GET | `/frete` · `/frete/medidas` | Calculadora de frete com consulta de dimensões e peso por SKU |
 | GET/POST | `/regras` | Regras de negócio (impostos/custos) |
 | GET/POST | `/simulador` | Simulador de anúncio |
 | GET | `/auth` · GET `/ml/conectar` · POST `/ml/desconectar` | Conexão com o Mercado Livre |
@@ -58,3 +58,21 @@ Para o front-end React, o app React Native e o dispositivo IoT. Autenticação p
 | POST | `/api/iot/medidas` | Leitura do dispositivo (peso + dimensões), salva no SKU |
 
 As regras de negócio são as mesmas da web: a API só serializa em JSON os resultados dos *services*.
+
+### Balança no Wokwi
+
+O firmware envia `{ sku, pesoKg }` para `POST /api/iot/medidas` com o JWT de
+`POST /api/login`. A web consulta o peso e o identificador da última pesagem
+da API em `GET /medir/peso?sku=<sku>`. O identificador muda a cada envio,
+inclusive quando o peso se repete. Os dois usam os dados da conta autenticada.
+Veja o [guia de integração](INTEGRACAO.md).
+
+- **Escrita** (`POST /api/iot/medidas`): o SKU deve ser uma string. Envie peso em kg (`pesoKg`),
+  dimensões em cm (`largura`, `altura`, `comprimento`) ou ambos. Informe pelo menos um valor positivo.
+  Campos omitidos mantêm o valor gravado. O retorno é **201** quando o SKU é atualizado, **400**
+  para entrada inválida, **401** para token ausente ou inválido, **403** para conta sem acesso
+  e **404** quando o SKU não pertence ao catálogo da conta.
+- **Leitura web** (`GET /medir/peso?sku=<sku>` e `GET /frete/medidas?sku=<sku>`): as duas rotas
+  usam a sessão web e devolvem `sku`, `afetados`, `largura`, `altura`, `comprimento`, `pesoReal` e
+  `pesagemId` em JSON. `pesagemId` pode ser nulo para pesos anteriores à migração ou salvos
+  manualmente. Uma atualização na API que contenha apenas dimensões mantém o identificador atual.

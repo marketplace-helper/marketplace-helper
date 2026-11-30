@@ -6,16 +6,20 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "start:prod": "prisma migrate deploy && node prisma/seed/aliquotas.js && node src/server.js",
+    "start:prod": "prisma migrate deploy && node scripts/sqlite-para-postgres.js --auto && node prisma/seed/aliquotas.js && node src/server.js",
     "dev": "node --watch src/server.js",
+    "wokwi:tunnel": "node scripts/wokwi-tunnel.js",
     "test": "node --test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "conta:liberar": "node scripts/liberar-conta.js",
     "mock:anuncios": "node scripts/mock-anuncios.js",
-    "seed:aliquotas": "node prisma/seed/aliquotas.js"
+    "seed:aliquotas": "node prisma/seed/aliquotas.js",
+    "db:migrar-sqlite": "node scripts/sqlite-para-postgres.js"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
@@ -26,13 +30,17 @@
     "ejs": "^3.1.10",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
+    "js-aruco2": "2.0.0",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.6.0",
     "prisma": "^6.2.1",
     "resend": "^6.38.0",
     "swagger-ui-express": "^5.0.1"
   },
+  "devDependencies": {
+    "cloudflared": "^0.9.0"
+  },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   }
 }
