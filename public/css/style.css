@@ -78,16 +78,12 @@ h1, h2, h3, h4, h5, h6 {
 .app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  color: var(--mh-text);
-  text-decoration: none;
-  letter-spacing: -0.01em;
 }
 
-.app-brand i {
-  color: var(--mh-primary);
-  font-size: 1.1rem;
+.app-brand img {
+  display: block;
+  width: auto;
+  height: 32px;
 }
 
 .app-topbar-right {
@@ -187,13 +183,6 @@ body.sidebar-collapsed .app-main {
   body.sidebar-mobile-open .app-overlay {
     opacity: 1;
     visibility: visible;
-  }
-}
-
-/* Em telas muito estreitas, esconde o nome da marca para dar espaço */
-@media (max-width: 400px) {
-  .app-brand-text {
-    display: none;
   }
 }
 
@@ -893,4 +882,10 @@ table a {
 .auth-card {
   width: 100%;
   max-width: 420px;
+}
+
+.auth-brand-logo {
+  width: min(100%, 156px);
+  height: auto;
+  mix-blend-mode: multiply;
 }

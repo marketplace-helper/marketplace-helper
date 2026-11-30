@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marketplace Helper — Lucre mais no Mercado Livre com dados reais</title>
+  <link rel="icon" href="favicon.ico" />
   <meta name="description" content="Veja lucro, margem, comissão e frete de cada anúncio do Mercado Livre. Detecte frete divergente (cobrado × real), meça produtos com câmera + balança, simule preços e pare de vender no prejuízo." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,7 +17,12 @@
   <!-- Navbar -->
   <nav class="navbar navbar-expand-lg lp-nav sticky-top">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="#top"><i class="bi bi-box-seam text-primary"></i> Marketplace Helper</a>
+      <a class="navbar-brand" href="#top">
+        <picture>
+          <source media="(max-width: 400px)" srcset="assets/brand-mark.png" width="157" height="135" />
+          <img class="lp-brand-logo" src="assets/brand-horizontal.png" width="520" height="135" alt="Marketplace Helper" />
+        </picture>
+      </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lpnav"><span class="navbar-toggler-icon"></span></button>
       <div class="collapse navbar-collapse" id="lpnav">
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
@@ -282,7 +288,7 @@
   <!-- Footer -->
   <footer class="lp-footer">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span class="fw-semibold"><i class="bi bi-box-seam text-primary"></i> Marketplace Helper</span>
+      <img class="lp-brand-logo" src="assets/brand-horizontal.png" width="520" height="135" alt="Marketplace Helper" />
       <span class="text-muted small">Feito para vendedores do Mercado Livre.</span>
       <a class="btn btn-sm btn-outline-secondary" href="/login" data-app-link>Entrar</a>
     </div>
