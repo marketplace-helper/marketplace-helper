@@ -642,26 +642,19 @@ table a {
 }
 
 .med-status {
-  position: absolute;
-  bottom: 8px;
-  left: 0;
-  right: 0;
   text-align: center;
   font-size: 0.78rem;
   color: var(--mh-muted);
 }
 
 .med-scale {
-  position: relative;
-  height: 180px;
   border: 1px solid var(--mh-border);
   border-radius: var(--mh-radius);
   background: var(--mh-surface);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 .med-scale > i {
@@ -670,11 +663,8 @@ table a {
   transition: color 0.2s ease;
 }
 
-.med-scale-value {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: var(--mh-primary);
-  letter-spacing: -0.02em;
+.med-scale .input-group {
+  max-width: 10rem;
 }
 
 .med-scale.scanning > i {

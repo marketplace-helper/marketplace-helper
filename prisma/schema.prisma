@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model SqliteMigration {
+  id Int @id
+}
+
 // Usuario da aplicacao (cada loja tem a sua conta)
 model User {
   id           Int      @id @default(autoincrement())
@@ -194,6 +198,7 @@ model Item {
   altura        Float?
   comprimento   Float?
   pesoReal      Float?
+  pesagemId     String?  @db.Uuid
   thumbnail     String?
   permalink     String?
   custoProduto  Float?

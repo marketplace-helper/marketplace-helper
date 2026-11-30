@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "start:prod": "prisma migrate deploy && node scripts/sqlite-para-postgres.js --auto && node prisma/seed/aliquotas.js && node src/server.js",
     "dev": "node --watch src/server.js",
+    "wokwi:tunnel": "node scripts/wokwi-tunnel.js",
     "test": "node --test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
@@ -35,6 +36,9 @@
     "prisma": "^6.2.1",
     "resend": "^6.38.0",
     "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "cloudflared": "^0.9.0"
   },
   "engines": {
     "node": ">=22.13"

@@ -8,8 +8,9 @@
 - **Vencedor do catálogo:** o KPI "No catálogo" conta anúncios **no** catálogo; saber quem está
   **ganhando** o *buy box* exigiria uma chamada `price_to_win` por item na sincronização.
 - A medição em `/medir` depende da posição do marcador ArUco e dos cantos marcados nas duas fotos.
-  A leitura da balança acompanha o peso registrado pela API para o SKU selecionado. Uma pesagem
-  igual ao valor já registrado não é detectada como nova.
+- **Balança no Wokwi:** o envio depende do Wi-Fi do simulador e de acesso à API por HTTPS.
+  Em teste com Brave headless, o túnel e a API funcionaram e a balança retornou `rede -1`
+  enquanto aguardava o Wi-Fi. Ver [diagnóstico e teste pelo navegador](INTEGRACAO.md#testar-o-túnel-e-a-api-pelo-navegador).
 - **OAuth no mobile:** o callback não confere a sessão de quem iniciou a autorização; está prevista
   uma página de confirmação.
 - **Agendamento:** o *cron* depende do servidor em execução; a hospedagem precisa manter o processo ligado.

@@ -1,0 +1,4 @@
+ArduinoJson
+HX711
+Adafruit GFX Library
+Adafruit SSD1306

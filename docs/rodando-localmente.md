@@ -4,7 +4,7 @@
 
 ## Pré-requisitos
 
-- **Node.js 20 ou superior** (desenvolvido em Node 24) — <https://nodejs.org>.
+- **Node.js 22.13 ou superior** (desenvolvido em Node 24) — <https://nodejs.org>.
 - **Git**.
 - **Docker Desktop** — <https://www.docker.com/products/docker-desktop/>. O banco (PostgreSQL)
   roda num container definido no `docker-compose.yml`. No Windows com WSL, ative a integração em
@@ -80,6 +80,9 @@ ficam no volume `pgdata` do Docker e sobrevivem a reinícios. Comandos úteis:
 
 ### Vindo do SQLite
 
+> Para importar dados legados, deixe `npm run seed:aliquotas` para depois da cópia. O script
+> recusa um Postgres que já tenha dados nas tabelas importadas, inclusive alíquotas.
+
 Se você já tinha um `prisma/dev.db` com dados, troque o `DATABASE_URL` do seu `.env` pelo de cima,
 suba o banco, rode `npx prisma migrate deploy` e copie os dados:
 
@@ -87,8 +90,8 @@ suba o banco, rode `npx prisma migrate deploy` e copie os dados:
 npm run db:migrar-sqlite -- prisma/dev.db
 ```
 
-O script exige **Node 22.5+** (usa o `node:sqlite`), só grava num Postgres vazio e confere a
-contagem de linhas de cada tabela no fim.
+O script usa `node:sqlite`, só grava num Postgres vazio e confere a contagem de linhas de cada
+tabela no fim. Após a cópia, rode `npm run seed:aliquotas` para atualizar as alíquotas do app.
 
 ## 5. Iniciar
 
@@ -161,6 +164,21 @@ Abre em <http://localhost:8080>. Os botões *Entrar* e *Crie sua conta* usam `wi
 | `npm run prisma:studio` | Abre o Prisma Studio (inspeção visual do banco) |
 | `npm run conta:liberar -- <email>` | Confirma o e-mail e libera o uso completo de uma conta no banco do `.env` |
 | `npm run mock:anuncios -- <email>` | (só local) Grava 19 anúncios fictícios em 14 SKUs na conta, sem precisar do Mercado Livre. Rodar de novo substitui os fictícios (`MLB99…`) |
+| `npm run wokwi:tunnel` | Abre um túnel HTTPS temporário para a porta local do app (ver [Balança no Wokwi](INTEGRACAO.md)) |
+
+### Teste de integração da balança
+
+Use um PostgreSQL separado para o teste. A integração cria contas e anúncios temporários e
+valida o envio pela API, a leitura no site e o isolamento entre contas.
+
+```bash
+export SCALE_TEST_DATABASE_URL='postgresql://usuario:senha@localhost:5432/banco_de_teste?schema=public'
+DATABASE_URL="$SCALE_TEST_DATABASE_URL" npx prisma migrate deploy
+npm test
+```
+
+Sem `SCALE_TEST_DATABASE_URL` no ambiente do processo, `npm test` pula a integração IoT e roda
+os demais testes, incluindo os de geometria com ArUco.
 
 ## Solução de problemas
 

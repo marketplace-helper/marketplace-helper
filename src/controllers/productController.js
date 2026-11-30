@@ -15,14 +15,14 @@ export async function showProducts(req, res) {
 
 export async function saveProductCost(req, res) {
   const { sku, custo } = req.body;
-  if (!sku) return res.status(400).json({ error: "SKU ausente." });
+  if (typeof sku !== "string" || !sku.trim()) return res.status(400).json({ error: "SKU ausente ou inválido." });
   const result = await setCostForSku(req.user.id, sku, custo);
   res.json({ ok: true, ...result });
 }
 
 export async function saveProductDims(req, res) {
   const { sku, largura, altura, comprimento, pesoReal } = req.body;
-  if (!sku) return res.status(400).json({ error: "SKU ausente." });
+  if (typeof sku !== "string" || !sku.trim()) return res.status(400).json({ error: "SKU ausente ou inválido." });
   const result = await setDimsForSku(req.user.id, sku, { largura, altura, comprimento, pesoReal });
   res.json({ ok: true, ...result });
 }

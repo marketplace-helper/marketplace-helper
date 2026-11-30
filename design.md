@@ -120,6 +120,13 @@ A aplicação usa um **layout de painel**: barra superior fina fixa + menu later
 ### Inputs
 - Borda `--mh-border`, raio `sm`, foco com anel navy discreto. Fundo branco.
 
+### Medição por SKU
+- **Medidas** e **Peso** ficam em cards lado a lado no desktop e empilhados no mobile.
+- Na foto, o contorno verde indica o marcador detectado e os pontos amarelos numerados indicam
+  os cantos da caixa. Os pontos podem ser ajustados com o ponteiro e marcados pelo teclado.
+- No card de peso (`.med-scale`), o ícone pulsa em navy durante a espera. A borda verde e o texto
+  **Peso recebido** confirmam a leitura. O campo continua editável.
+
 ## O que evitar
 - Cabeçalho de tabela escuro, gradientes, sombras pesadas, muitas cores.
 - Mais de uma cor de destaque por tela.

@@ -3,14 +3,6 @@
 
 const bearer = [{ bearerAuth: [] }];
 const json = (example) => ({ content: { "application/json": { example } } });
-const balanca = { deviceId: "esp32-01", pairingCode: "0123456789abcdef0123456789abcdef" };
-const idSessao = "450d204b-72df-4f5a-81ce-17758938a3d6";
-const idVinculo = "fa131017-6c94-4b14-8950-d31046206ebd";
-const pesoConfirmado = {
-  sessionId: idSessao, pesoKg: 2.5, capturadoEm: "2026-11-29T14:05:00Z", confirmadoEm: "2026-11-29T14:05:01Z",
-};
-const corpo = (example) => ({ required: true, ...json(example) });
-const idBalanca = { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } };
 
 export const openapiSpec = {
   openapi: "3.0.3",
@@ -206,71 +198,13 @@ export const openapiSpec = {
     "/iot/medidas": {
       post: {
         tags: ["IoT"], summary: "Recebe a leitura do dispositivo (peso + dimensões) e salva no SKU", security: bearer,
-        description: "O dispositivo ESP32 autentica-se com o mesmo token Bearer do usuário. Diferencie o horário da coleta (capturadoEm, enviado pelo dispositivo) do recebimento (registrado pela API).",
-        requestBody: { required: true, content: { "application/json": { example: { deviceId: "esp32-01", sku: "SKA", pesoKg: 2.0, largura: 40, altura: 30, comprimento: 50, capturadoEm: "2026-11-03T14:20:00Z" } } } },
+        description: "Envie o SKU e pelo menos uma medida positiva. As dimensões são em centímetros e o peso em quilogramas. A API preserva as medidas omitidas e registra uma nova pesagem quando recebe peso.",
+        requestBody: { required: true, content: { "application/json": { example: { sku: "SKA", pesoKg: 2.0, largura: 40, altura: 30, comprimento: 50 } } } },
         responses: {
           201: json({ ok: true, afetados: 1, freteReal: 58.75, freteCobrado: 10.0, divergente: true, comparacao: { cubagem: 10, considerado: 10, freteReal: 58.75, freteCobrado: 10, delta: 48.75, divergente: true } }),
-          400: { description: "SKU ausente", ...json({ error: "SKU ausente." }) },
+          400: { description: "SKU ausente ou inválido, ou medidas ausentes ou inválidas", ...json({ error: "Peso e dimensões devem ser números positivos." }) },
           404: { description: "SKU sem anúncio", ...json({ error: "Nenhum anúncio com esse SKU." }) },
         },
-      },
-    },
-    "/iot/scale/register": {
-      post: {
-        tags: ["IoT"], summary: "Registra uma instância da balança por código de pareamento", security: [],
-        requestBody: corpo(balanca),
-        responses: { 201: { description: "Registrada", ...json({ ok: true }) }, 404: { description: "Registro expirado ou revogado" }, 429: { description: "Limite de tentativas" } },
-      },
-    },
-    "/iot/scale/session": {
-      post: {
-        tags: ["IoT"], summary: "Cria uma sessão de pesagem com validade de até 120 segundos",
-        description: "Informe pairingCode no primeiro vínculo. Ele é opcional para a balança já vinculada à conta.",
-        requestBody: corpo({ ...balanca, sku: "SKU-001" }),
-        responses: {
-          201: { description: "Sessão criada", ...json({ sessionId: idSessao, bindingId: idVinculo, expiresAt: "2026-11-29T14:06:00Z" }) },
-          401: { description: "JWT ausente ou inválido" },
-          404: { description: "Balança indisponível ou SKU inexistente na conta" },
-        },
-      },
-    },
-    "/iot/scale/handshake": {
-      post: {
-        tags: ["IoT"], summary: "Consulta se há uma sessão autorizada para a balança", security: [],
-        requestBody: corpo(balanca),
-        responses: {
-          200: { description: "Autorizada", ...json({ sessionToken: "a".repeat(64), expiresIn: 90 }) },
-          204: { description: "Sem sessão ativa" },
-          404: { description: "Balança indisponível ou registro expirado" },
-        },
-      },
-    },
-    "/iot/scale/measurement": {
-      post: {
-        tags: ["IoT"], summary: "Confirma uma pesagem entre 0,020 e 10 kg", security: [],
-        requestBody: corpo({ deviceId: balanca.deviceId, sessionToken: "a".repeat(64), pesoKg: 2.5, capturadoEm: pesoConfirmado.capturadoEm }),
-        responses: {
-          201: { description: "Peso registrado", ...json(pesoConfirmado) },
-          200: { description: "Pesagem já confirmada", ...json(pesoConfirmado) },
-          400: { description: "Dados inválidos" },
-          404: { description: "Sessão ou SKU inexistente" },
-          410: { description: "Sessão expirada ou cancelada" },
-        },
-      },
-    },
-    "/iot/scale/session/{id}": {
-      get: {
-        tags: ["IoT"], summary: "Consulta a sessão de pesagem da conta", parameters: [idBalanca],
-        responses: {
-          200: { description: "Sessão encontrada", ...json({ ...pesoConfirmado, status: "confirmed", expiresAt: "2026-11-29T14:06:00Z" }) },
-          404: { description: "Sessão inexistente na conta" },
-        },
-      },
-    },
-    "/iot/scale/device/{id}": {
-      delete: {
-        tags: ["IoT"], summary: "Revoga o vínculo informado pelo bindingId", parameters: [idBalanca],
-        responses: { 204: { description: "Vínculo revogado" }, 404: { description: "Vínculo indisponível na conta" } },
       },
     },
   },

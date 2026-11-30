@@ -115,6 +115,23 @@ O **frete cobrado** é o `Item.frete` vindo da API. Δ positivo = real acima do 
 - **Autorização** (`/auth`): conectar/desconectar a conta do Mercado Livre e status da conexão.
 - **Minha Conta** (`/conta`): nome da loja, e-mail e WhatsApp; troca de senha; dados da conta do ML.
 
+### Medição por fotos e peso por SKU
+
+1. Em **Medir**, selecione o SKU e baixe o marcador ArUco ID 0. Imprima em tamanho real e confira se
+   o quadrado preto mede **5 × 5 cm**.
+2. Tire duas fotos da mesma caixa, uma de cima e outra de lado. Em cada uma, coloque o marcador na
+   face fotografada com a borda superior paralela ao comprimento. Inclua os quatro cantos da face
+   e a margem branca do marcador.
+3. Marque os quatro cantos de cada face em sentido horário e clique em **Aplicar medidas**. A vista
+   superior fornece a largura e a lateral fornece a altura. O comprimento é a média das duas
+   vistas. Se elas divergirem mais de **12%**, a página pede para conferir as fotos.
+4. Digite o peso ou clique em **Receber peso** e siga o [guia da balança](INTEGRACAO.md). O envio
+   pela API já grava o peso no SKU. Use **Salvar peso e medidas** para gravar os campos revisados
+   e comparar o frete cobrado com o estimado.
+
+Na **Calculadora de Frete**, carregue as medidas do SKU ou preencha os valores manualmente. Se
+algum campo estiver vazio no cadastro, a página indica qual falta preencher.
+
 ## Contas, modo teste e liberação
 
 O cadastro é aberto, então toda conta nova entra em **modo teste** e só ganha uso completo quando um

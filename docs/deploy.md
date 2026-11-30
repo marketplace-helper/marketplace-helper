@@ -79,6 +79,15 @@ Se aparecer `Variáveis de ambiente obrigatórias em produção ausentes`, falta
 `ENCRYPTION_KEY`. Se aparecer `the URL must start with the protocol postgresql://`, o `DATABASE_URL`
 ainda aponta para o SQLite antigo.
 
+### Medição no staging
+
+- Abra **Medir** e aplique as dimensões de duas fotos com o marcador. O *worker* carrega
+  `cv.js` e `aruco.js` de `/vendor/js-aruco2/`.
+- Com uma conta e um SKU de teste, ative **Receber peso** e envie uma leitura pela API do staging.
+  Confirme `HTTP 201` e que o peso aparece na tela. Repita com o mesmo valor para conferir a
+  identificação de uma nova pesagem. Veja o [guia da balança](INTEGRACAO.md).
+- Na **Calculadora de Frete**, carregue o mesmo SKU e confira o peso e as dimensões armazenadas.
+
 ## Landing page
 
 1. Em `landing-page/config.js`, aponte `window.APP_URL` para o app publicado.
@@ -98,11 +107,13 @@ Use os *backups* do serviço Postgres no Railway. Para uma cópia manual: `pg_du
 
 Até 2026-11 o banco era SQLite num volume (`/data/prod.db`). A cópia roda sozinha no primeiro boot
 com Postgres: o `start:prod` chama `scripts/sqlite-para-postgres.js --auto`, que lê o caminho de
-`SQLITE_MIGRAR_DE` e só copia se o Postgres estiver vazio (nos boots seguintes, só avisa e segue).
+`SQLITE_MIGRAR_DE` e só copia se o Postgres estiver vazio. A conclusão fica registrada no mesmo
+Postgres, inclusive quando o SQLite não tem usuários. Se o volume legado ainda contém
+`/data/prod.db` e o destino está vazio, o app exige a configuração da origem antes de inicializar.
 Como o serviço tem volume, o Railway para o container antigo antes de subir o novo, então ninguém
 grava no SQLite durante a cópia.
 
-1. Crie o serviço Postgres no ambiente (seção 2).
+1. Crie o serviço Postgres no ambiente (seção 2) e confira se o app usa Node.js 22.13 ou superior.
 2. No App, **sem redeploy** (o código em produção ainda é SQLite):
    `DATABASE_URL=${{Postgres.DATABASE_URL}}` e `SQLITE_MIGRAR_DE=/data/prod.db`.
 3. Faça o deploy da versão com Postgres (merge na branch do ambiente). Nos logs devem aparecer
@@ -110,5 +121,7 @@ grava no SQLite durante a cópia.
 4. Confira login, Anúncios, Regras e Dashboard.
 5. Remova `SQLITE_MIGRAR_DE`. Mantenha o volume por alguns dias como *rollback*; depois, remova-o.
 
-*Rollback:* volte o `DATABASE_URL` para `file:/data/prod.db` e faça *rollback* para o último deploy
-anterior à virada. O SQLite não é alterado pela cópia (é aberto só para leitura).
+*Rollback para SQLite:* faça backup do PostgreSQL antes de voltar o `DATABASE_URL`
+para `file:/data/prod.db` e redeployar a versão anterior à virada. A cópia abre o
+SQLite somente para leitura. Os dados gravados no PostgreSQL depois da virada
+precisam ser reconciliados antes de voltar a usar o SQLite.

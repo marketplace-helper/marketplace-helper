@@ -7,9 +7,8 @@
 // (npx prisma migrate deploy) e VAZIO. O script se recusa a gravar por cima.
 //
 // Modo automático (--auto), usado no start:prod do Railway: lê o caminho da
-// variável SQLITE_MIGRAR_DE. Sem a variável, não faz nada. Se o Postgres já tem
-// dados (boots seguintes), só avisa e segue. Assim a virada acontece sozinha no
-// primeiro deploy com Postgres, lendo o SQLite do volume.
+// variável SQLITE_MIGRAR_DE. A conclusão é registrada na mesma transação da
+// cópia, inclusive quando o SQLite não tem usuários.
 //
 // Como funciona: lê cada tabela do SQLite com o node:sqlite (Node 22.5+), converte
 // cada coluna pelo tipo do schema.prisma (no SQLite o Prisma grava datas como
@@ -34,17 +33,15 @@ const ORDEM = [
   "ShippingHistory",
 ];
 const LOTE = 500;
+const MARCADOR = { id: 1 };
+const SQLITE_PRODUCAO = "/data/prod.db";
 
 const AUTO = process.argv.includes("--auto");
 const caminho = AUTO ? process.env.SQLITE_MIGRAR_DE : process.argv[2];
-if (!caminho) {
-  if (AUTO) process.exit(0); // virada não configurada: nada a fazer
+const volumeLegado = AUTO && process.env.NODE_ENV === "production" && fs.existsSync(SQLITE_PRODUCAO);
+if (!caminho && !volumeLegado) {
+  if (AUTO) process.exit(0);
   console.error("Uso: npm run db:migrar-sqlite -- caminho/do/banco.db");
-  process.exit(1);
-}
-if (AUTO) console.log(`[migrar-sqlite] SQLITE_MIGRAR_DE=${caminho}`);
-if (!fs.existsSync(caminho)) {
-  console.error(`Arquivo não encontrado: ${caminho}`);
   process.exit(1);
 }
 if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL || "")) {
@@ -54,7 +51,7 @@ if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL || "")) {
 
 const modelos = new Map(Prisma.dmmf.datamodel.models.map((m) => [m.name, m]));
 // O protocolo de balança com sessões foi introduzido depois da migração para PostgreSQL.
-const somentePostgres = new Set(["ScaleDevice", "ScaleSession"]);
+const somentePostgres = new Set(["ScaleDevice", "ScaleSession", "SqliteMigration"]);
 const faltando = [...modelos.keys()].filter((n) => !ORDEM.includes(n) && !somentePostgres.has(n));
 if (faltando.length) {
   console.error(`Modelos sem lugar na ORDEM do script: ${faltando.join(", ")}. Atualize o script.`);
@@ -92,38 +89,45 @@ function converter(campo, v) {
 
 const prisma = new PrismaClient();
 
-// Modo automático: destino com dados = virada já feita num boot anterior.
-if (AUTO) {
-  const [{ n }] = await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS n FROM "User"`);
-  if (n > 0) {
-    console.log(`[migrar-sqlite] Postgres já tem ${n} usuário(s); cópia já feita, pulando.`);
-    await prisma.$disconnect();
-    process.exit(0);
-  }
-}
-
-const sqlite = new DatabaseSync(caminho, { readOnly: true });
-
-const tabelasSqlite = new Set(
-  sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name),
-);
+let sqlite;
 
 try {
-  // Recusa destino com dados
-  for (const nome of ORDEM) {
-    const [{ n }] = await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS n FROM "${nome}"`);
-    if (n > 0) {
-      throw new Error(`O Postgres de destino já tem dados em "${nome}" (${n} linhas). Use um banco vazio.`);
-    }
-  }
-
-  const resumo = [];
-  await prisma.$transaction(
+  const copiou = await prisma.$transaction(
     async (tx) => {
+      // Serializa a conferência do destino e a cópia entre processos de startup.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('marketplace-helper:sqlite-copy'))`;
+      const concluida = await tx.sqliteMigration.findUnique({ where: MARCADOR });
+      if (concluida) {
+        if (!AUTO) throw new Error("A migração do SQLite já foi concluída neste Postgres.");
+        console.log("[migrar-sqlite] Cópia já concluída, pulando.");
+        return false;
+      }
+      if (AUTO && await tx.user.count() > 0) {
+        // Compatibilidade com ambientes já preenchidos antes da criação do marcador.
+        console.log("[migrar-sqlite] Postgres já tem usuários, pulando a cópia automática.");
+        return false;
+      }
+      if (!caminho) {
+        throw new Error(`SQLite legado encontrado em ${SQLITE_PRODUCAO}. Configure SQLITE_MIGRAR_DE para iniciar a cópia.`);
+      }
+      if (!fs.existsSync(caminho)) throw new Error(`Arquivo não encontrado: ${caminho}`);
+
+      for (const nome of ORDEM) {
+        const [{ n }] = await tx.$queryRawUnsafe(`SELECT COUNT(*)::int AS n FROM "${nome}"`);
+        if (n > 0) {
+          throw new Error(`O Postgres de destino já tem dados em "${nome}" (${n} linhas). Use um banco vazio.`);
+        }
+      }
+
+      sqlite = new DatabaseSync(caminho, { readOnly: true });
+      const tabelasSqlite = new Set(
+        sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name),
+      );
+      if (!tabelasSqlite.has("User")) throw new Error("O SQLite informado não contém a tabela User.");
+
       for (const nome of ORDEM) {
         if (!tabelasSqlite.has(nome)) {
           console.warn(`- ${nome}: não existe no SQLite, pulando.`);
-          resumo.push({ nome, origem: 0 });
           continue;
         }
         const modelo = modelos.get(nome);
@@ -144,29 +148,24 @@ try {
         await tx.$executeRawUnsafe(
           `SELECT setval(pg_get_serial_sequence('"${nome}"', 'id'), COALESCE((SELECT MAX(id) FROM "${nome}"), 1), (SELECT MAX(id) FROM "${nome}") IS NOT NULL)`,
         );
-        console.log(`- ${nome}: ${dados.length} linha(s)`);
-        resumo.push({ nome, origem: dados.length });
+        const copiados = await delegate.count();
+        if (copiados !== dados.length) {
+          throw new Error(`Contagens diferentes em ${nome}: SQLite ${dados.length}, Postgres ${copiados}.`);
+        }
+        console.log(`- ${nome}: ${copiados} linha(s)`);
       }
+      await tx.sqliteMigration.create({ data: MARCADOR });
+      return true;
     },
     { timeout: 15 * 60 * 1000, maxWait: 30 * 1000 },
   );
 
-  // Conferência
-  let ok = true;
-  for (const { nome, origem } of resumo) {
-    const [{ n }] = await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS n FROM "${nome}"`);
-    if (n !== origem) {
-      ok = false;
-      console.error(`  DIVERGÊNCIA em ${nome}: SQLite ${origem}, Postgres ${n}`);
-    }
-  }
-  if (!ok) throw new Error("Contagens não batem.");
-  console.log("\nCópia concluída e conferida.");
+  if (copiou) console.log("\nCópia concluída e conferida.");
 } catch (err) {
   console.error(`\nFalhou: ${err.message}`);
   console.error("Nada foi gravado (a cópia roda numa transação única).");
   process.exitCode = 1;
 } finally {
-  sqlite.close();
+  sqlite?.close();
   await prisma.$disconnect();
 }

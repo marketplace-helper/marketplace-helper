@@ -2,72 +2,79 @@
 <%- include('partials/head') %>
 <%- include('partials/nav') %>
 
-<div class="container py-4" style="max-width: 820px;">
-  <h3 class="mb-1"><i class="bi bi-rulers"></i> Medição de produto</h3>
-  <p class="text-muted mb-4">
-    Meça a caixa por foto com o marcador ArUco ou digite as dimensões. Selecione o SKU e
-    receba o peso da balança pela API ou informe-o manualmente. Ao salvar, veja a comparação
-    entre o frete cobrado e o frete calculado.
-  </p>
+<div class="container py-4" style="max-width: 960px;">
+  <h3 class="mb-3"><i class="bi bi-rulers" aria-hidden="true"></i> Medição de produto</h3>
 
-  <%- include('partials/medir-fotos') %>
+  <div class="mb-4">
+    <label class="form-label fw-semibold" for="medSku">SKU do produto</label>
+    <input id="medSku" class="form-control" list="medSkuList" placeholder="Digite ou escolha o SKU"
+      autocomplete="off" aria-describedby="medSkuHelp" />
+    <datalist id="medSkuList">
+      <% for (const sku of skus) { %><option value="<%= sku %>"></option><% } %>
+    </datalist>
+    <div class="form-text" id="medSkuHelp">Informe o SKU para adicionar fotos ou receber o peso.</div>
+  </div>
 
-  <div class="row g-3">
-    <div class="col-12 col-md-6">
-      <div class="card shadow-sm h-100">
+  <div class="row g-3 align-items-start">
+    <div class="col-12 col-md-7">
+      <section class="card shadow-sm" aria-labelledby="medDimensoesTitulo">
         <div class="card-body">
-          <h4 class="h6 mb-3"><i class="bi bi-rulers text-primary" aria-hidden="true"></i> Dimensões da caixa</h4>
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="form-label" for="medL">Largura</label>
-              <div class="input-group input-group-sm"><input id="medL" class="form-control text-end" inputmode="decimal" placeholder="0" /><span class="input-group-text">cm</span></div>
-            </div>
-            <div class="col-12">
-              <label class="form-label" for="medA">Altura</label>
-              <div class="input-group input-group-sm"><input id="medA" class="form-control text-end" inputmode="decimal" placeholder="0" /><span class="input-group-text">cm</span></div>
-            </div>
-            <div class="col-12">
-              <label class="form-label" for="medC">Comprimento</label>
-              <div class="input-group input-group-sm"><input id="medC" class="form-control text-end" inputmode="decimal" placeholder="0" /><span class="input-group-text">cm</span></div>
-            </div>
+          <h4 class="h5 mb-3" id="medDimensoesTitulo">
+            <i class="bi bi-rulers text-primary me-1" aria-hidden="true"></i> Medidas
+          </h4>
+          <%- include('partials/medir-fotos') %>
+
+          <div class="row g-2 border-top mt-3 pt-2">
+            <% for (const [id, label] of [['medL', 'Largura'], ['medA', 'Altura'], ['medC', 'Comprimento']]) { %>
+              <div class="col-12 col-lg-4">
+                <label class="form-label" for="<%= id %>"><%= label %></label>
+                <div class="input-group">
+                  <input id="<%= id %>" class="form-control text-end" inputmode="decimal" />
+                  <span class="input-group-text">cm</span>
+                </div>
+              </div>
+            <% } %>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
-    <!-- Balança + SKU -->
-    <div class="col-12 col-md-6">
-      <div class="card shadow-sm h-100">
-        <div class="card-body d-flex flex-column">
-          <h4 class="h6 mb-3"><i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i> Balança</h4>
-          <label class="form-label mb-1" for="medSku">SKU do produto</label>
-          <input id="medSku" class="form-control" list="medSkuList" placeholder="Digite ou escolha o SKU" autocomplete="off" />
-          <datalist id="medSkuList"><% skus.forEach(function(s){ %><option value="<%= s %>"></option><% }); %></datalist>
-          <small class="text-muted mt-1">As medidas serão aplicadas a todos os anúncios deste SKU.</small>
+    <div class="col-12 col-md-5">
+      <section class="card shadow-sm" aria-labelledby="medPesoTitulo">
+        <div class="card-body">
+          <h4 class="h5 mb-3" id="medPesoTitulo">
+            <i class="bi bi-speedometer2 text-primary me-1" aria-hidden="true"></i> Peso
+          </h4>
 
-          <div class="med-scale mt-3" id="medScale">
+          <p class="form-text">
+            Use o mesmo SKU na balança. Clique em Receber peso e aguarde a página pedir o envio.
+          </p>
+
+          <div class="med-scale p-3 mt-3" id="medScale">
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
-            <div class="med-scale-value" id="medScaleValue">—</div>
+            <label class="visually-hidden" for="medPeso">Peso em kg</label>
+            <div class="input-group">
+              <input id="medPeso" class="form-control text-end" inputmode="decimal" placeholder="—" />
+              <span class="input-group-text">kg</span>
+            </div>
             <div class="med-status" id="medScaleStatus" role="status">Aguardando início da pesagem</div>
           </div>
           <button class="btn btn-outline-primary w-100 mt-3" id="btnBalanca" type="button">
             <i class="bi bi-speedometer2" aria-hidden="true"></i> Receber peso
           </button>
-          <div class="input-group input-group-sm mt-2">
-            <label class="input-group-text" for="medPeso">Peso</label>
-            <input id="medPeso" class="form-control text-end" inputmode="decimal" placeholder="0" />
-            <span class="input-group-text">kg</span>
-          </div>
-
-          <button class="btn btn-success w-100 mt-3" id="btnSalvarMedicao" type="button">
-            <i class="bi bi-check2-circle"></i> Calcular e salvar
-          </button>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 
-  <!-- Resultado -->
+  <div class="row gx-3 mt-1">
+    <div class="col-12 col-md-5 offset-md-7 text-center">
+      <button class="btn btn-success" id="btnSalvarMedicao" type="button">
+        <i class="bi bi-check2-circle" aria-hidden="true"></i> Salvar peso e medidas
+      </button>
+    </div>
+  </div>
+
   <div id="medResult" class="card shadow-sm mt-3 d-none border-primary">
     <div class="card-body" id="medResultBody"></div>
   </div>

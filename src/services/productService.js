@@ -139,17 +139,18 @@ const CAMPOS_MEDIDAS = ["largura", "altura", "comprimento", "pesoReal"];
 // Atualiza só os campos ENVIADOS: `undefined` mantém o valor atual (assim a balança pode mandar
 // apenas o peso sem apagar largura/altura/comprimento). Um campo enviado vazio ou inválido
 // continua limpando o valor, como antes, então a página web (que envia os quatro) não muda.
-export async function setDimsForSku(userId, sku, dims = {}, db = prisma) {
+export async function setDimsForSku(userId, sku, dims = {}) {
   const data = {};
   for (const campo of CAMPOS_MEDIDAS) {
     if (dims[campo] !== undefined) data[campo] = posOrNull(dims[campo]);
   }
+  if (data.pesoReal !== undefined) data.pesagemId = data.pesoReal === null ? null : dims.pesagemId ?? null;
   const afetados = Object.keys(data).length
-    ? (await db.item.updateMany({ where: { userId, sku }, data })).count
-    : await db.item.count({ where: { userId, sku } });
+    ? (await prisma.item.updateMany({ where: { userId, sku }, data })).count
+    : await prisma.item.count({ where: { userId, sku } });
 
   // Recalcula a divergência do representativo após salvar.
-  const itens = await db.item.findMany({
+  const itens = await prisma.item.findMany({
     where: { userId, sku },
     select: { precoDe: true, precoPor: true, frete: true, largura: true, altura: true, comprimento: true, pesoReal: true },
   });
@@ -183,17 +184,19 @@ export async function listSkus(userId) {
 export async function getSkuMedidas(userId, sku) {
   const itens = await prisma.item.findMany({
     where: { userId, sku },
-    select: { largura: true, altura: true, comprimento: true, pesoReal: true },
+    select: { largura: true, altura: true, comprimento: true, pesoReal: true, pesagemId: true },
     orderBy: { id: "asc" },
   });
   if (itens.length === 0) return null;
   const pick = (campo) => itens.find((it) => it[campo] != null)?.[campo] ?? null;
+  const pesagem = itens.find((it) => it.pesoReal != null);
   return {
     sku,
     afetados: itens.length,
     largura: pick("largura"),
     altura: pick("altura"),
     comprimento: pick("comprimento"),
-    pesoReal: pick("pesoReal"),
+    pesoReal: pesagem?.pesoReal ?? null,
+    pesagemId: pesagem?.pesagemId ?? null,
   };
 }

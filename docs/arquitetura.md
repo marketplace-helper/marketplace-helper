@@ -47,7 +47,7 @@ Requisição HTTP
 
 | Camada | Tecnologia | Papel |
 |---|---|---|
-| Runtime | **Node.js ≥ 20** (ESM) | Execução |
+| Runtime | **Node.js ≥ 22.13** (ESM) | Execução e importação do SQLite legado via `node:sqlite` |
 | Servidor web | **Express 4** | Roteamento e *middleware* |
 | Templates | **EJS** + **Bootstrap 5** (CDN) + **Bootstrap Icons** + **Inter** | Renderização e UI |
 | ORM / banco | **Prisma 6** + **PostgreSQL** | Persistência e migrações |
@@ -57,7 +57,9 @@ Requisição HTTP
 | Agendamento | **node-cron** | Sincronização e renovação de tokens |
 | Exportação | **ExcelJS** | Planilhas `.xlsx` |
 | API | **cors** + **swagger-ui-express** | API `/api` e documentação |
-| Testes | **node:test** | Testes unitários (`test/`) |
+| Medição por foto | **js-aruco2** + **Web Worker** | Detecção do marcador no navegador |
+| Balança simulada | **ESP32** + **HX711** no **Wokwi** | Envio de peso à API por HTTPS |
+| Testes | **node:test** | Testes unitários e de integração (`test/`) |
 
 ## Estrutura de diretórios
 
@@ -68,7 +70,10 @@ marketplace-helper/
 │   └── migrations/            # Migrações versionadas
 ├── public/
 │   ├── css/style.css          # Tema (ver design.md)
-│   └── js/                    # app.js (UI), frete-calc.js (calculadora), medir.js (medição simulada)
+│   ├── img/aruco-marker-id0-50mm.svg # Marcador em tamanho real para impressão
+│   └── js/                    # app.js (UI), frete-calc.js (calculadora), medir*.js (fotos e peso)
+├── firmware/wokwi/             # Sketch, diagrama e bibliotecas da balança simulada
+├── scripts/                   # Cópia SQLite → Postgres e túnel local para o Wokwi
 ├── src/
 │   ├── config/                # env.js, prisma.js, crypto.js, jwt.js
 │   ├── middleware/            # auth.js (web), apiAuth.js (JWT), rateLimit.js
@@ -115,7 +120,8 @@ marketplace-helper/
 
 ## Modelo de dados
 
-Definido em `prisma/schema.prisma`. Entidades escopadas a um usuário (exceto `User` e a tabela global `AliquotaTributaria`).
+Definido em `prisma/schema.prisma`. Entidades escopadas a um usuário (exceto `User` e as tabelas
+globais `AliquotaTributaria` e `SqliteMigration`).
 
 ```
 User 1───1 MlConnection       (tokens OAuth cifrados e status da conexão)
@@ -126,6 +132,7 @@ User 1───1 MlConnection       (tokens OAuth cifrados e status da conexão)
                  1───N ShippingHistory  (histórico de frete por item)
 
 AliquotaTributaria  (global: PIS/Cofins/CBS/IBS e fator do ICMS, com vigência)
+SqliteMigration     (global: conclusão da cópia do SQLite para este banco)
 ```
 
 | Entidade | Campos principais | Observações |
@@ -137,6 +144,23 @@ AliquotaTributaria  (global: PIS/Cofins/CBS/IBS e fator do ICMS, com vigência)
 | **AliquotaTributaria** | `chave` (única), `tributo`, `aliquota`, `tipo`, `regime`, `vigenciaInicio`, `vigenciaFim`, `uf`, `naoCumulativo`, `somenteDestaque`, `observacao` | Ver [Alíquotas tributárias](regras-de-negocio.md#alíquotas-tributárias-reforma-cbsibs) |
 | **Item** | `mlb`, `sku`, `titulo`, `thumbnail`, `permalink`, `custoProduto`, medidas, `precoDe`, `precoPor`, `frete`, `comissao`, `comissaoPct`, `visitas`, `vendas`, `estoque`, `status`, `full`, `catalogo`, categorias | Único por `(userId, mlb)`; medidas aplicadas por SKU |
 | **ShippingHistory** | `mlb`, `cost`, `capturedAt` | Detecta mudanças de frete |
+| **SqliteMigration** | `id` | Registrado na mesma transação que copia os dados legados |
+
+`Item.pesagemId` é o UUID da última pesagem recebida pela API. Ele é gravado com o peso em todos
+os anúncios do SKU na conta. Um anúncio que já tinha peso antes da migração começa com
+`pesagemId` nulo.
+
+## Medição por SKU
+
+- **Fotos.** `medir-fotos.js` abre as imagens no navegador. `medir-aruco-worker.js` detecta o
+  marcador e `medir-geometria.js` corrige a perspectiva de cada face para calcular as dimensões.
+  O servidor recebe as medidas ao salvar. O Express serve os arquivos do detector instalado em
+  `js-aruco2` para o *worker*.
+- **Peso.** O ESP32 envia a leitura a `POST /api/iot/medidas` com JWT. `productService.js` grava
+  o peso e o identificador por SKU. Enquanto **Receber peso** estiver ativo, `medir.js` consulta
+  `GET /medir/peso` e preenche o peso quando chega um identificador novo.
+- **Frete.** `GET /frete/medidas` consulta as medidas do SKU pelo mesmo serviço. A página preenche
+  as medidas disponíveis e calcula a cubagem no navegador.
 
 ## Autenticação
 
