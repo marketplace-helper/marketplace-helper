@@ -116,6 +116,13 @@ h1, h2, h3, h4, h5 { letter-spacing: -0.02em; }
 .mk-badge.ok { background: #dcfce7; color: #15803d; }
 .mk-badge.bad { background: #fee2e2; color: #dc2626; }
 
+.mockup-img {
+  display: block;
+  width: 120%;
+  height: 120%;
+  border-radius: 12px;
+}
+
 /* Feature cards */
 .feature-card {
   background: var(--mh-surface);
