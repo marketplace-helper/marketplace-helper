@@ -29,12 +29,11 @@ hospedagem no Railway. Acompanha uma **landing page** estática em `landing-page
 ## Início rápido
 
 ```bash
-npm install
-cp .env.example .env      # preencha SESSION_SECRET e ENCRYPTION_KEY
-npm run db:up             # Postgres no Docker (precisa do Docker Desktop aberto)
-npx prisma migrate deploy
-npm start                 # http://localhost:3333
+docker compose up         # banco + migrações + alíquotas + app em http://localhost:3333
 ```
+
+Precisa só do Docker Desktop aberto. Para rodar o app no host: `npm install`, `npm run db:up`
+(banco já migrado e com as alíquotas) e `npm run dev`.
 
 O passo a passo completo está em [docs/rodando-localmente.md](docs/rodando-localmente.md).
 

@@ -1,0 +1,11 @@
+node_modules
+.env
+.git
+*.db
+*.db-journal
+exports
+landing-page
+firmware
+docs
+.superpowers
+.claude
