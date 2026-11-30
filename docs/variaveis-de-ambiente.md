@@ -13,7 +13,6 @@ Arquivo `.env` na raiz (modelo em `.env.example`). Em produção, as variáveis 
 | `JWT_SECRET` | Segredo dos tokens JWT da API (opcional; usa `SESSION_SECRET` se vazio) |
 | `ENCRYPTION_KEY` | Chave de 64 hex para cifrar os tokens do ML (estável) — **obrigatório em produção** |
 | `DATABASE_URL` | PostgreSQL — local: `postgresql://mh:mh@localhost:5432/marketplace_helper?schema=public` (`docker-compose.yml`); Railway: `${{Postgres.DATABASE_URL}}` |
-| `SQLITE_MIGRAR_DE` | Caminho do SQLite legado para a cópia no primeiro boot com Postgres (ex.: `/data/prod.db` no Railway). Ver [Deploy](deploy.md#virada-de-sqlite-para-postgres-uma-vez-por-ambiente) |
 | `SCALE_TEST_DATABASE_URL` | URL de um PostgreSQL migrado e separado para o teste de integração IoT. Defina no ambiente ao rodar `npm test` |
 | `TZ` | Fuso do agendamento (padrão **America/Sao_Paulo**) |
 | `RESEND_API_KEY` | Chave *sending access* do Resend. Vazia rodando local: os e-mails aparecem no terminal |

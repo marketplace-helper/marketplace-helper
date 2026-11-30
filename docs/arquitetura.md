@@ -47,7 +47,7 @@ Requisição HTTP
 
 | Camada | Tecnologia | Papel |
 |---|---|---|
-| Runtime | **Node.js ≥ 22.13** (ESM) | Execução e importação do SQLite legado via `node:sqlite` |
+| Runtime | **Node.js ≥ 22.13** (ESM) | Execução |
 | Servidor web | **Express 4** | Roteamento e *middleware* |
 | Templates | **EJS** + **Bootstrap 5** (CDN) + **Bootstrap Icons** + **Inter** | Renderização e UI |
 | ORM / banco | **Prisma 6** + **PostgreSQL** | Persistência e migrações |

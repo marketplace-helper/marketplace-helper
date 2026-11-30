@@ -80,18 +80,10 @@ ficam no volume `pgdata` do Docker e sobrevivem a reinícios. Comandos úteis:
 
 ### Vindo do SQLite
 
-> Para importar dados legados, deixe `npm run seed:aliquotas` para depois da cópia. O script
-> recusa um Postgres que já tenha dados nas tabelas importadas, inclusive alíquotas.
-
-Se você já tinha um `prisma/dev.db` com dados, troque o `DATABASE_URL` do seu `.env` pelo de cima,
-suba o banco, rode `npx prisma migrate deploy` e copie os dados:
-
-```bash
-npm run db:migrar-sqlite -- prisma/dev.db
-```
-
-O script usa `node:sqlite`, só grava num Postgres vazio e confere a contagem de linhas de cada
-tabela no fim. Após a cópia, rode `npm run seed:aliquotas` para atualizar as alíquotas do app.
+O script de cópia do SQLite para o Postgres (`scripts/sqlite-para-postgres.js`) foi removido
+depois da virada de staging e produção. Se você ainda tem um `prisma/dev.db` com dados que quer
+manter, recupere o script do histórico do git (commit `68a5b9e`) e rode
+`node scripts/sqlite-para-postgres.js prisma/dev.db` num Postgres vazio e já migrado.
 
 ## 5. Iniciar
 

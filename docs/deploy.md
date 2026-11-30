@@ -103,25 +103,16 @@ Por ser estática, também pode ir para GitHub Pages, Netlify ou Vercel.
 Use os *backups* do serviço Postgres no Railway. Para uma cópia manual: `pg_dump` com a
 `DATABASE_PUBLIC_URL` do serviço.
 
-## Virada de SQLite para Postgres (uma vez por ambiente)
+## Virada de SQLite para Postgres (concluída)
 
-Até 2026-11 o banco era SQLite num volume (`/data/prod.db`). A cópia roda sozinha no primeiro boot
-com Postgres: o `start:prod` chama `scripts/sqlite-para-postgres.js --auto`, que lê o caminho de
-`SQLITE_MIGRAR_DE` e só copia se o Postgres estiver vazio. A conclusão fica registrada no mesmo
-Postgres, inclusive quando o SQLite não tem usuários. Se o volume legado ainda contém
-`/data/prod.db` e o destino está vazio, o app exige a configuração da origem antes de inicializar.
-Como o serviço tem volume, o Railway para o container antigo antes de subir o novo, então ninguém
-grava no SQLite durante a cópia.
+Até 2026-11 o banco era SQLite num volume (`/data/prod.db`). Staging (28/11/2026) e produção
+(30/11/2026) já foram migrados para o Postgres: o `start:prod` rodava
+`scripts/sqlite-para-postgres.js --auto`, que copiava os dados de `SQLITE_MIGRAR_DE` para o
+Postgres vazio e registrava a conclusão na tabela `SqliteMigration`. O script e a variável foram
+removidos depois da virada; se precisar repetir a cópia, recupere o script do histórico do git
+(commit `68a5b9e`).
 
-1. Crie o serviço Postgres no ambiente (seção 2) e confira se o app usa Node.js 22.13 ou superior.
-2. No App, **sem redeploy** (o código em produção ainda é SQLite):
-   `DATABASE_URL=${{Postgres.DATABASE_URL}}` e `SQLITE_MIGRAR_DE=/data/prod.db`.
-3. Faça o deploy da versão com Postgres (merge na branch do ambiente). Nos logs devem aparecer
-   `Cópia concluída e conferida.` e as contagens de cada tabela.
-4. Confira login, Anúncios, Regras e Dashboard.
-5. Remova `SQLITE_MIGRAR_DE`. Mantenha o volume por alguns dias como *rollback*; depois, remova-o.
+*Rollback para SQLite:* enquanto o volume antigo existir, faça backup do PostgreSQL, volte o
+`DATABASE_URL` para `file:/data/prod.db` e redeploye uma versão anterior à virada. Os dados
+gravados no PostgreSQL depois da virada precisam ser reconciliados antes de voltar ao SQLite.
 
-*Rollback para SQLite:* faça backup do PostgreSQL antes de voltar o `DATABASE_URL`
-para `file:/data/prod.db` e redeployar a versão anterior à virada. A cópia abre o
-SQLite somente para leitura. Os dados gravados no PostgreSQL depois da virada
-precisam ser reconciliados antes de voltar a usar o SQLite.

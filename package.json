@@ -6,7 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "start:prod": "prisma migrate deploy && node scripts/sqlite-para-postgres.js --auto && node prisma/seed/aliquotas.js && node src/server.js",
+    "start:prod": "prisma migrate deploy && node prisma/seed/aliquotas.js && node src/server.js",
     "dev": "node --watch src/server.js",
     "wokwi:tunnel": "node scripts/wokwi-tunnel.js",
     "test": "node --test",
@@ -18,8 +18,7 @@
     "prisma:studio": "prisma studio",
     "conta:liberar": "node scripts/liberar-conta.js",
     "mock:anuncios": "node scripts/mock-anuncios.js",
-    "seed:aliquotas": "node prisma/seed/aliquotas.js",
-    "db:migrar-sqlite": "node scripts/sqlite-para-postgres.js"
+    "seed:aliquotas": "node prisma/seed/aliquotas.js"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
