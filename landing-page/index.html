@@ -27,7 +27,6 @@
       <div class="collapse navbar-collapse" id="lpnav">
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
           <li class="nav-item"><a class="nav-link" href="#problema">O problema</a></li>
-          <li class="nav-item"><a class="nav-link" href="#telas">Telas</a></li>
           <li class="nav-item"><a class="nav-link" href="#recursos">Recursos</a></li>
           <li class="nav-item"><a class="nav-link" href="#como-funciona">Como funciona</a></li>
           <li class="nav-item"><a class="nav-link" href="#teste-gratis">Teste grátis</a></li>
@@ -65,19 +64,53 @@
           </div>
         </div>
         <div class="col-lg-6">
-          <!-- Mockup estilizado do painel -->
-          <div class="mockup shadow-lg">
-            <div class="mockup-bar"><span></span><span></span><span></span></div>
-            <div class="mockup-body">
-              <div class="row g-2 mb-2">
-                <div class="col-4"><div class="mk-kpi"><small>Alto desempenho</small><strong class="text-success">18</strong></div></div>
-                <div class="col-4"><div class="mk-kpi"><small>No prejuízo</small><strong class="text-danger">3</strong></div></div>
-                <div class="col-4"><div class="mk-kpi"><small>Frete divergente</small><strong class="text-danger">5</strong></div></div>
-              </div>
-              <div class="mk-row"><span class="mk-img"></span><div class="flex-grow-1"><div class="mk-line w-75"></div><div class="mk-line w-50 mt-1"></div></div><span class="mk-badge ok">+R$ 214</span></div>
-              <div class="mk-row"><span class="mk-img"></span><div class="flex-grow-1"><div class="mk-line w-50"></div><div class="mk-line w-25 mt-1"></div></div><span class="mk-badge bad">Frete Δ R$ 24</span></div>
-              <div class="mk-row"><span class="mk-img"></span><div class="flex-grow-1"><div class="mk-line w-75"></div><div class="mk-line w-50 mt-1"></div></div><span class="mk-badge ok">+R$ 88</span></div>
+          <!-- Carrossel com telas reais do sistema -->
+          <div id="telasCarousel" class="carousel slide lp-carousel lp-carousel-hero" data-bs-ride="carousel" data-bs-interval="6000">
+            <div class="carousel-indicators">
+              <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Dashboard"></button>
+              <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="1" aria-label="Medição de produto"></button>
+              <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="2" aria-label="Regras de negócio"></button>
             </div>
+            <div class="carousel-inner">
+              <div class="carousel-item active">
+                <div class="mockup shadow-lg">
+                  <div class="mockup-bar"><span></span><span></span><span></span></div>
+                  <img src="assets/prints/dashboard.png" class="d-block w-100" fetchpriority="high" width="1919" height="1079" alt="Dashboard com indicadores de desempenho, estoque e saúde financeira" />
+                </div>
+                <div class="lp-carousel-caption">
+                  <h6 class="fw-bold mb-1">Dashboard</h6>
+                  <p class="text-muted small mb-0">Desempenho, estoque e saúde financeira em KPIs clicáveis, com alerta de frete divergente.</p>
+                </div>
+              </div>
+              <div class="carousel-item">
+                <div class="mockup shadow-lg">
+                  <div class="mockup-bar"><span></span><span></span><span></span></div>
+                  <img src="assets/prints/medicao.png" class="d-block w-100" width="1919" height="1079" loading="lazy" alt="Tela de medição de produto com fotos, marcador ArUco e balança" />
+                </div>
+                <div class="lp-carousel-caption">
+                  <h6 class="fw-bold mb-1">Medição de produto</h6>
+                  <p class="text-muted small mb-0">Medidas pela câmera com marcador impresso e peso direto da balança, salvos por SKU.</p>
+                </div>
+              </div>
+              <div class="carousel-item">
+                <div class="mockup shadow-lg">
+                  <div class="mockup-bar"><span></span><span></span><span></span></div>
+                  <img src="assets/prints/regras.png" class="d-block w-100" width="1917" height="1079" loading="lazy" alt="Tela de regras de negócio com regime tributário e alíquotas" />
+                </div>
+                <div class="lp-carousel-caption">
+                  <h6 class="fw-bold mb-1">Regras de negócio</h6>
+                  <p class="text-muted small mb-0">Regime tributário, ICMS, IPI, DIFAL e custo operacional entram no cálculo da margem.</p>
+                </div>
+              </div>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#telasCarousel" data-bs-slide="prev">
+              <span class="lp-carousel-ctrl"><i class="bi bi-chevron-left"></i></span>
+              <span class="visually-hidden">Anterior</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#telasCarousel" data-bs-slide="next">
+              <span class="lp-carousel-ctrl"><i class="bi bi-chevron-right"></i></span>
+              <span class="visually-hidden">Próxima</span>
+            </button>
           </div>
         </div>
       </div>
@@ -123,66 +156,8 @@
     </div>
   </section>
 
-  <!-- Telas (carrossel de prints) -->
-  <section id="telas" class="py-6">
-    <div class="container">
-      <div class="text-center mb-5">
-        <span class="badge-pill mb-3"><i class="bi bi-display"></i> Por dentro do sistema</span>
-        <h2 class="fw-bold">Veja o Marketplace Helper em ação</h2>
-        <p class="text-muted">Telas reais do sistema: dashboard, medição de produto e regras de negócio.</p>
-      </div>
-      <div id="telasCarousel" class="carousel slide lp-carousel mx-auto" data-bs-ride="carousel" data-bs-interval="6000">
-        <div class="carousel-indicators">
-          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Dashboard"></button>
-          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="1" aria-label="Medição de produto"></button>
-          <button type="button" data-bs-target="#telasCarousel" data-bs-slide-to="2" aria-label="Regras de negócio"></button>
-        </div>
-        <div class="carousel-inner">
-          <div class="carousel-item active">
-            <div class="mockup shadow-lg">
-              <div class="mockup-bar"><span></span><span></span><span></span></div>
-              <img src="assets/prints/dashboard.png" class="d-block w-100" width="1919" height="1079" alt="Dashboard com indicadores de desempenho, estoque e saúde financeira" />
-            </div>
-            <div class="lp-carousel-caption">
-              <h5 class="fw-bold mb-1">Dashboard</h5>
-              <p class="text-muted mb-0">Desempenho, estoque e saúde financeira em KPIs clicáveis, com alerta de frete divergente.</p>
-            </div>
-          </div>
-          <div class="carousel-item">
-            <div class="mockup shadow-lg">
-              <div class="mockup-bar"><span></span><span></span><span></span></div>
-              <img src="assets/prints/medicao.png" class="d-block w-100" width="1919" height="1079" loading="lazy" alt="Tela de medição de produto com fotos, marcador ArUco e balança" />
-            </div>
-            <div class="lp-carousel-caption">
-              <h5 class="fw-bold mb-1">Medição de produto</h5>
-              <p class="text-muted mb-0">Medidas pela câmera com marcador impresso e peso direto da balança, salvos por SKU.</p>
-            </div>
-          </div>
-          <div class="carousel-item">
-            <div class="mockup shadow-lg">
-              <div class="mockup-bar"><span></span><span></span><span></span></div>
-              <img src="assets/prints/regras.png" class="d-block w-100" width="1917" height="1079" loading="lazy" alt="Tela de regras de negócio com regime tributário e alíquotas" />
-            </div>
-            <div class="lp-carousel-caption">
-              <h5 class="fw-bold mb-1">Regras de negócio</h5>
-              <p class="text-muted mb-0">Regime tributário, ICMS, IPI, DIFAL e custo operacional entram no cálculo da margem.</p>
-            </div>
-          </div>
-        </div>
-        <button class="carousel-control-prev" type="button" data-bs-target="#telasCarousel" data-bs-slide="prev">
-          <span class="lp-carousel-ctrl"><i class="bi bi-chevron-left"></i></span>
-          <span class="visually-hidden">Anterior</span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#telasCarousel" data-bs-slide="next">
-          <span class="lp-carousel-ctrl"><i class="bi bi-chevron-right"></i></span>
-          <span class="visually-hidden">Próxima</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
   <!-- Recursos -->
-  <section id="recursos" class="py-6 bg-soft">
+  <section id="recursos" class="py-6">
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="fw-bold">Tudo que você precisa para decidir com dados</h2>
@@ -239,7 +214,7 @@
   </section>
 
   <!-- Como funciona -->
-  <section id="como-funciona" class="py-6">
+  <section id="como-funciona" class="py-6 bg-soft">
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="fw-bold">Comece em 3 passos</h2>
@@ -265,7 +240,7 @@
   </section>
 
   <!-- Conta de teste -->
-  <section id="teste-gratis" class="py-6 bg-soft">
+  <section id="teste-gratis" class="py-6">
     <div class="container">
       <div class="trial-box">
         <div class="row align-items-center g-4">
@@ -310,7 +285,7 @@
   </section>
 
   <!-- Resultados -->
-  <section id="resultados" class="py-6">
+  <section id="resultados" class="py-6 bg-soft">
     <div class="container">
       <div class="text-center mb-5">
         <span class="badge-pill mb-3"><i class="bi bi-trophy"></i> Resultados</span>
@@ -343,7 +318,7 @@
   </section>
 
   <!-- FAQ -->
-  <section id="faq" class="py-6 bg-soft">
+  <section id="faq" class="py-6">
     <div class="container" style="max-width: 760px;">
       <div class="text-center mb-5">
         <span class="badge-pill mb-3"><i class="bi bi-patch-question"></i> Dúvidas</span>
@@ -383,7 +358,7 @@
   </section>
 
   <!-- CTA / Planos -->
-  <section id="planos" class="py-6">
+  <section id="planos" class="py-6 bg-soft">
     <div class="container">
       <div class="cta-box text-center">
         <h2 class="fw-bold mb-2">Pronto para enxergar seu lucro de verdade?</h2>
